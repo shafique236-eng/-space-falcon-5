@@ -24,7 +24,7 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ["src/server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), NODE_ENV: "test", ALLOW_INSECURE_TEST_CLIENTS: "1" },
     stdio: "ignore"
   });
   for (let i = 0; i < 60; i++) {
