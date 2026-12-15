@@ -188,7 +188,7 @@ func _process(delta: float) -> void:
 	_update_zombies(delta)
 	_update_towers(delta)
 	if hero_hp <= 0:
-		hero_hp = 100
+		hero_hp = hero_max_hp
 		hero_shield = 0
 		hero_pos = Vector2(175, 360)
 	queue_redraw()
@@ -224,7 +224,7 @@ func _use_skill(slot: int) -> void:
 		"astral_ring", "flame_ring", "frost_field", "nova_ring", "sanctuary", "toxic_pool", "cyclone":
 			_damage_area(radius + 55.0, base_damage * 1.1)
 			if skill in ["sanctuary"]:
-				hero_hp = minf(100.0, hero_hp + 24.0)
+				hero_hp = minf(hero_max_hp, hero_hp + 24.0)
 		"gravity_well", "root_snare", "static_trap", "void_trap", "rune_snare":
 			_damage_area(radius + 15.0, base_damage * 1.3)
 		"meteor_break", "supernova", "ground_quake", "aegis_dome", "solar_cataclysm", "absolute_zero", "thunderstorm", "earthshatter", "meteor_call", "starfall", "rift_collapse", "dragonfall", "world_chord", "citadel", "plague_storm", "skybreaker", "mountain_fall", "dawn_rebirth", "arcane_singularity", "eclipse":
@@ -312,7 +312,8 @@ func _gain_hero_xp(amount: int) -> void:
 		else:
 			hero_level += 1
 			hero_sublevel = 1
-		hero_hp = minf(100.0 + float(hero_level - 1) * 8.0, hero_hp + 12.0)
+		hero_max_hp += 8.0
+		hero_hp = minf(hero_max_hp, hero_hp + 20.0)
 		hero_xp_to_next = 100 + (((hero_level - 1) * 3) + (hero_sublevel - 1)) * 25
 	if hero_level >= 4 and hero_sublevel >= 3:
 		hero_xp = 0
