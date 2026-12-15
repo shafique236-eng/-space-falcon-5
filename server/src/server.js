@@ -46,7 +46,8 @@ function validInput(payload) {
     Number.isFinite(payload.aim_x) && Number.isFinite(payload.aim_y) &&
     Math.abs(payload.aim_x) <= 5000 && Math.abs(payload.aim_y) <= 5000 &&
     HEROES.has(payload.hero) &&
-    (payload.fire === undefined || typeof payload.fire === "boolean");
+    (payload.fire === undefined || typeof payload.fire === "boolean") &&
+    (payload.ability === undefined || typeof payload.ability === "boolean");
 }
 
 function snapshot(match) {
@@ -89,7 +90,7 @@ function joinMatch() {
         socket, team, x: index < 5 ? 180 : 1100,
         y: 140 + (index % 5) * 110,
         moveX: 0, moveY: 0, aim_x: 640, aim_y: 360,
-        hero: "FALCON", health: 100, lastFireAt: 0, respawnAt: 0
+        hero: "FALCON", health: 100, lastFireAt: 0, lastAbilityAt: 0, respawnAt: 0
       });
       send(socket, {
         type: "match_found", matchId, playerId: socket.playerId,
@@ -133,6 +134,46 @@ function fireProjectile(match, player, now) {
     x: player.x + ux * 28, y: player.y + uy * 28,
     vx: ux * BULLET_SPEED, vy: uy * BULLET_SPEED, life: BULLET_LIFETIME
   });
+}
+
+function useAbility(match, player, now) {
+  if (player.health <= 0 || now - player.lastAbilityAt < 5000) return;
+  const dx = player.aim_x - player.x;
+  const dy = player.aim_y - player.y;
+  const length = Math.hypot(dx, dy);
+  const ux = length > 1 ? dx / length : 1;
+  const uy = length > 1 ? dy / length : 0;
+  player.lastAbilityAt = now;
+  let affected = 0;
+
+  if (player.hero === "FALCON") {
+    player.x = Math.max(ARENA.minX, Math.min(ARENA.maxX, player.x + ux * 160));
+    player.y = Math.max(ARENA.minY, Math.min(ARENA.maxY, player.y + uy * 160));
+  } else if (player.hero === "PHANTOM") {
+    player.x = Math.max(ARENA.minX, Math.min(ARENA.maxX, player.x + ux * 120));
+    player.y = Math.max(ARENA.minY, Math.min(ARENA.maxY, player.y + uy * 120));
+  } else if (player.hero === "TITAN") {
+    for (const enemy of match.players.values()) {
+      if (enemy.team !== player.team && enemy.health > 0 && Math.hypot(enemy.x - player.x, enemy.y - player.y) <= 180) {
+        enemy.health = Math.max(0, enemy.health - 35);
+        if (enemy.health === 0) enemy.respawnAt = now + RESPAWN_MS;
+        send(enemy.socket, { type: "hit_taken", damage: 35, health: enemy.health, attackerId: player.socket.playerId });
+        affected++;
+      }
+    }
+  } else if (player.hero === "NOVA") {
+    for (const ally of match.players.values()) {
+      if (ally.team === player.team && ally.health > 0 && Math.hypot(ally.x - player.x, ally.y - player.y) <= 220) {
+        const before = ally.health;
+        ally.health = Math.min(100, ally.health + 30);
+        if (ally.health > before) {
+          send(ally.socket, { type: "healed", amount: ally.health - before, health: ally.health, healerId: player.socket.playerId });
+          affected++;
+        }
+      }
+    }
+  }
+  send(player.socket, { type: "ability_used", hero: player.hero, cooldownMs: 5000, affected });
 }
 
 function updateCombat(match, dt, now) {
@@ -230,6 +271,7 @@ wss.on("connection", (socket) => {
     player.aim_y = message.payload.aim_y;
     player.hero = message.payload.hero;
     if (message.payload.fire === true) fireProjectile(match, player, now);
+    if (message.payload.ability === true) useAbility(match, player, now);
   });
 
   socket.on("close", () => leave(socket));
