@@ -327,11 +327,11 @@ func _update_zombies(delta: float) -> void:
 			var dir: Vector2 = (hero_pos - z.pos).normalized()
 			if d > 48.0:
 				z.pos += dir * (42.0 if z.kind == "Runner" else 25.0) * delta
-		else:
-			z.cool -= delta
-			if z.cool <= 0.0:
-				hero_hp -= 7.0 if z.kind == "Runner" else 13.0
-				z.cool = 1.25
+			else:
+				z.cool -= delta
+				if z.cool <= 0.0:
+					hero_hp -= 7.0 if z.kind == "Runner" else 13.0
+					z.cool = 1.25
 
 func _update_minions(delta: float) -> void:
 	for m in minions:
