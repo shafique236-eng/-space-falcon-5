@@ -38,6 +38,7 @@ const LANE_ENDS := [Vector2(1280, 550), Vector2(1280, 360), Vector2(1280, 170)]
 
 var hero_pos := Vector2(175, 360)
 var hero_hp := 100.0
+var hero_max_hp := 100.0
 var hero_shield := 0.0
 var hero_buff_timer := 0.0
 var hero_gold := 0
@@ -178,13 +179,13 @@ func _attack() -> void:
 	var target = _nearest_enemy(hero_pos, 95.0)
 	if target.is_empty():
 		return
-	_damage_target(target, 38.0)
+	_damage_target(target, 38.0 * (1.0 + float(hero_level - 1) * 0.12 + float(hero_sublevel - 1) * 0.04))
 	hero_gold += 4
 
 func _use_skill(slot: int) -> void:
 	# Every hero/slot has its own skill identity and tuned combat profile.
 	var skill: String = HERO_SKILL_TYPES[hero_pick][slot]
-	var base_damage := 24.0 + float(hero_pick % 5) * 3.0 + float(slot) * 7.0
+	var base_damage := (24.0 + float(hero_pick % 5) * 3.0 + float(slot) * 7.0) * (1.0 + float(hero_level - 1) * 0.12 + float(hero_sublevel - 1) * 0.04)
 	var radius := 78.0 + float((hero_pick * 3 + slot * 7) % 5) * 18.0
 	match skill:
 		"lunge", "inferno_dash", "rift_step", "wind_step", "claw_rush":
@@ -200,7 +201,7 @@ func _use_skill(slot: int) -> void:
 			hero_buff_timer = 4.0
 			_damage_area(radius * 0.65, base_damage * 0.65)
 		"heal_pulse", "mend", "radiant_revival":
-			hero_hp = minf(100.0, hero_hp + (32.0 if slot < 3 else 55.0))
+			hero_hp = minf(hero_max_hp, hero_hp + (32.0 if slot < 3 else 55.0))
 			_damage_area(radius * 0.65, base_damage * 0.45)
 		"astral_ring", "flame_ring", "frost_field", "nova_ring", "sanctuary", "toxic_pool", "cyclone":
 			_damage_area(radius + 55.0, base_damage * 1.1)
