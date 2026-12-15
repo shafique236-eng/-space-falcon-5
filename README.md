@@ -15,9 +15,10 @@ An early Godot 4 prototype for a sci-fi team arena game.
 2. Import this repository folder by selecting `project.godot`.
 3. Press **F5** to run.
 4. Press **N** to connect to the online server. It queues until 10 clients are connected; the server then assigns two teams of five.
-5. Use WASD or arrow keys to move, mouse to aim/fire, Q for a hero ability, and 1-4 to change hero.
+5. On desktop, use WASD or arrow keys to move, mouse to aim/fire, Q for a hero ability, and 1-4 to change hero.
+6. On a landscape touchscreen, use the left virtual joystick, FIRE and POWER buttons, and the hero selectors along the top.
 
-The online client sends player position/hero input and displays relayed remote player positions. This is an early network prototype, not a complete real-time competitive game.
+The Godot client sends movement, aim, fire and ability input to the online server and displays replicated player/projectile state. Mobile touch HUD controls have been added in code, but still require Godot runtime and physical Android device testing.
 
 ## Run the server locally
 ```bash
@@ -35,9 +36,9 @@ npm start
 - Health check: https://space-falcon-5-network-prototype.onrender.com/health
 
 ## Important development status
-This repository and hosted service are a prototype, not a finished or production-ready game. The current server relays client-supplied positions; it does not authoritatively simulate or validate movement, combat, damage, cooldowns or team rules. The current Godot arena remains a local prototype with training bots; the network layer only relays basic player state after a 10-player queue fills.
+This is a playable-development prototype, not a finished or production-ready game. The Node.js server has server-side matchmaking, movement, projectile/damage handling and hero ability logic, with automated server tests. The Godot client remains an early 2D top-down prototype.
 
-Not yet implemented or verified: production accounts/authentication, persistent profiles and stats, parties/friends, robust matchmaking and reconnects, server-authoritative gameplay, anti-cheat, moderation/reporting, rate limiting, production security/load testing, full mobile touch UI, Android APK build/signing/device testing, PC release packaging, audio, final 3D assets, store listing and release compliance.
+Not yet implemented or verified: Godot editor/runtime validation, real Android touch-device testing, Android export templates and APK build/signing, PC release packaging, production accounts/authentication, persistent profiles and stats, parties/friends, robust reconnects, anti-cheat and moderation, production security/load testing, polished 3D assets, audio, store listing and release compliance. GitHub server tests do not validate the Godot client or prove full 5v5 gameplay works end-to-end.
 
 ## Design
 - Android first; PC later
