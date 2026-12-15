@@ -1,0 +1,40 @@
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "project.godot"
+      - "scenes/**"
+      - "scripts/**"
+      - "export_presets.cfg"
+      - ".github/workflows/android-debug-apk.yml"
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4 with export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Create build directory
+        run: mkdir -p build
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Export debug APK
+        run: godot --headless --path . --export-debug "Android" build/SpaceFalcon5-debug.apk
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpaceFalcon5-Android-debug
+          path: build/SpaceFalcon5-debug.apk
+          if-no-files-found: error
+          retention-days: 14
