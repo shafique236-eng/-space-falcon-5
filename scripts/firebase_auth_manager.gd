@@ -40,8 +40,10 @@ func _ready() -> void:
 	get_tree().paused = true
 	_build_login_gate()
 	_connect_native_phone_auth()
-	if _load_saved_session():
+ 	if _load_saved_session() and not refresh_token.is_empty():
 		_refresh_session()
+	elif firebase_phone_auth != null:
+		_set_status("Restoring secure Firebase session...")
 	else:
 		_show_gate()
 
@@ -143,6 +145,8 @@ func _on_native_phone_auth_success(uid: String, id_token: String, native_refresh
 
 func _on_native_phone_auth_failed(message: String) -> void:
 	_set_status(message)
+	if firebase_uid.is_empty():
+		_show_gate()
 	emit_signal("sign_in_failed", message)
 
 func _on_native_phone_auto_verified(_message: String) -> void:
@@ -203,8 +207,9 @@ func complete_phone_otp_sign_in(uid: String, id_token: String, new_refresh_token
 	firebase_id_token = id_token
 	refresh_token = new_refresh_token
 	phone_verification_id = ""
-	if not refresh_token.is_empty():
-		_save_session()
+	# Native FirebaseAuth owns the phone session and its refresh lifecycle.
+	# The Android SDK intentionally does not expose the raw refresh token.
+	_save_session()
 	_finish_sign_in()
 
 func _show_gate() -> void:
@@ -282,7 +287,7 @@ func _load_saved_session() -> bool:
 	firebase_uid = str(parsed.get("uid", ""))
 	firebase_id_token = str(parsed.get("id_token", ""))
 	refresh_token = str(parsed.get("refresh_token", ""))
-	return not refresh_token.is_empty()
+	return not firebase_uid.is_empty()
 
 func _save_session() -> void:
 	var file := FileAccess.open(SESSION_PATH, FileAccess.WRITE)
