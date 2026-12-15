@@ -9,6 +9,7 @@ var aim_position := Vector2(900, 360)
 var shots: Array[Dictionary] = []
 var bots: Array[Dictionary] = []
 var remote_players: Dictionary = {}
+var remote_projectiles: Array[Dictionary] = []
 var hero_index := 0
 var special_cooldown := 0.0
 var fire_cooldown := 0.0
@@ -58,7 +59,7 @@ func _process(delta: float) -> void:
 	if fire_pressed and not network_connected and fire_cooldown <= 0.0:
 		_fire()
 		fire_cooldown = 0.22
-	if Input.is_action_just_pressed("ui_accept"):
+	if Input.is_action_just_pressed("ui_accept") and not network_connected:
 		_fire()
 	if Input.is_key_pressed(KEY_Q) and special_cooldown <= 0.0:
 		_use_special()
@@ -94,6 +95,10 @@ func _update_network(delta: float) -> void:
 					player_health = 100
 					status_text = "Match " + match_id + " | " + team_name.to_upper() + " team | " + player_id
 				"state":
+					remote_projectiles.clear()
+					for bullet in message.get("projectiles", []):
+						if typeof(bullet) == TYPE_DICTIONARY:
+							remote_projectiles.append(bullet)
 					for item in message.get("players", []):
 						if typeof(item) != TYPE_DICTIONARY:
 							continue
@@ -204,6 +209,8 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, remote_pos + Vector2(-20, -34), str(remote_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for shot in shots:
 		draw_circle(shot.pos, 6.0, Color("#7be7ff"))
+	for bullet in remote_projectiles:
+		draw_circle(Vector2(float(bullet.get("x", 0.0)), float(bullet.get("y", 0.0))), 7.0, Color("#ffdf79"))
 	draw_line(player_position, aim_position, Color("#4e829f"), 1.0)
 	draw_circle(player_position, 24.0, Color("#b8d7ed"))
 	draw_arc(player_position, 30.0, 0, TAU, 48, Color("#4ac8ff"), 4.0)
