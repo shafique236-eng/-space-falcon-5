@@ -16,6 +16,12 @@ var fire_cooldown := 0.0
 var fire_pressed := false
 var ability_pressed := false
 var player_health := 100
+var touch_move_id := -1
+var touch_move_origin := Vector2(120, 590)
+var touch_move_vector := Vector2.ZERO
+var fire_touch_id := -1
+var ability_touch_id := -1
+var aim_touch_id := -1
 var network_send_timer := 0.0
 var network_peer := WebSocketPeer.new()
 var network_connected := false
@@ -32,6 +38,57 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
 		_connect_online()
+	elif event is InputEventScreenTouch:
+		_handle_screen_touch(event)
+	elif event is InputEventScreenDrag:
+		_handle_screen_drag(event)
+
+func _handle_screen_touch(event: InputEventScreenTouch) -> void:
+	var p := event.position
+	if event.pressed:
+		if p.x < 420.0 and p.y > 350.0 and touch_move_id == -1:
+			touch_move_id = event.index
+			touch_move_origin = Vector2(120.0, 590.0)
+			_update_touch_move(p)
+		elif p.distance_to(Vector2(1150.0, 590.0)) < 92.0 and fire_touch_id == -1:
+			fire_touch_id = event.index
+			fire_pressed = true
+		elif p.distance_to(Vector2(1030.0, 475.0)) < 72.0 and ability_touch_id == -1:
+			ability_touch_id = event.index
+			ability_pressed = true
+		elif p.y < 150.0 and p.x > 760.0:
+			var choice := clampi(int((p.x - 760.0) / 125.0), 0, 3)
+			hero_index = choice
+		elif p.x > 500.0:
+			aim_touch_id = event.index
+			_set_touch_aim(p)
+	else:
+		if event.index == touch_move_id:
+			touch_move_id = -1
+			touch_move_vector = Vector2.ZERO
+		elif event.index == fire_touch_id:
+			fire_touch_id = -1
+			fire_pressed = false
+		elif event.index == ability_touch_id:
+			ability_touch_id = -1
+			ability_pressed = false
+		elif event.index == aim_touch_id:
+			aim_touch_id = -1
+
+func _handle_screen_drag(event: InputEventScreenDrag) -> void:
+	if event.index == touch_move_id:
+		_update_touch_move(event.position)
+	elif event.index == aim_touch_id:
+		_set_touch_aim(event.position)
+
+func _update_touch_move(p: Vector2) -> void:
+	var offset := p - touch_move_origin
+	if offset.length() > 70.0:
+		offset = offset.normalized() * 70.0
+	touch_move_vector = offset / 70.0
+
+func _set_touch_aim(p: Vector2) -> void:
+	aim_position = p
 
 func _connect_online() -> void:
 	if network_peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING or network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
@@ -46,7 +103,7 @@ func _process(delta: float) -> void:
 	var direction := Vector2(
 		Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
 		Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
-	)
+	) + touch_move_vector
 	if direction.length() > 1.0:
 		direction = direction.normalized()
 	if not network_connected:
@@ -149,10 +206,10 @@ func _update_network(delta: float) -> void:
 		status_text = "Online connection closed. Press N to reconnect."
 
 func direction_x() -> float:
-	return Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left")
+	return clampf(Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left") + touch_move_vector.x, -1.0, 1.0)
 
 func direction_y() -> float:
-	return Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
+	return clampf(Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up") + touch_move_vector.y, -1.0, 1.0)
 
 func _fire() -> void:
 	var aim := (aim_position - player_position).normalized()
@@ -225,3 +282,20 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, player_position + Vector2(-30, -36), HEROES[hero_index], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 	draw_rect(Rect2(18, 680, 1244, 28), Color("#10283c"))
 	draw_string(ThemeDB.fallback_font, Vector2(30, 700), "HP: " + str(player_health) + "  |  " + status_text, HORIZONTAL_ALIGNMENT_LEFT, 1210, 14, Color("#c9dcec"))
+	_draw_touch_controls()
+
+func _draw_touch_controls() -> void:
+	# Landscape mobile HUD: left virtual joystick, right fire/ability buttons.
+	draw_circle(Vector2(120, 590), 82.0, Color(0.25, 0.42, 0.58, 0.30))
+	draw_arc(Vector2(120, 590), 82.0, 0.0, TAU, 48, Color("#8fc9e8"), 3.0)
+	draw_circle(Vector2(120, 590) + touch_move_vector * 48.0, 30.0, Color(0.58, 0.78, 0.92, 0.78))
+	draw_circle(Vector2(1150, 590), 66.0, Color(0.15, 0.62, 0.82, 0.55 if fire_pressed else 0.30))
+	draw_arc(Vector2(1150, 590), 68.0, 0.0, TAU, 48, Color("#8feaff"), 4.0)
+	draw_string(ThemeDB.fallback_font, Vector2(1120, 596), "FIRE", HORIZONTAL_ALIGNMENT_LEFT, 70, 20, Color.WHITE)
+	draw_circle(Vector2(1030, 475), 48.0, Color(0.62, 0.42, 0.88, 0.60 if ability_pressed else 0.30))
+	draw_arc(Vector2(1030, 475), 50.0, 0.0, TAU, 48, Color("#d9b6ff"), 3.0)
+	draw_string(ThemeDB.fallback_font, Vector2(1000, 480), "POWER", HORIZONTAL_ALIGNMENT_LEFT, 70, 14, Color.WHITE)
+	for i in range(4):
+		var rect := Rect2(770.0 + i * 118.0, 88.0, 106.0, 42.0)
+		draw_rect(rect, Color("#28506b") if hero_index == i else Color("#142b40"))
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(8, 27), HEROES[i], HORIZONTAL_ALIGNMENT_LEFT, 100, 13, Color.WHITE)
