@@ -138,13 +138,13 @@ func _use_skill() -> void:
 			_damage_area(100.0, 45.0)
 		1: # Astra — ranged starburst
 			_damage_area(185.0, 32.0)
-	2: # Bulwark — shield and nearby impact
+		2: # Bulwark — shield and nearby impact
 			hero_hp = minf(100.0, hero_hp + 28.0)
 			_damage_area(115.0, 28.0)
 		3: # Wraith — blink strike
 			hero_pos.x = minf(1215, hero_pos.x + 85)
 			hero_hp = minf(100.0, hero_hp + 12.0)
-		_damage_area(80.0, 52.0)
+			_damage_area(80.0, 52.0)
 
 func _damage_area(radius: float, amount: float) -> void:
 	for m in minions:
