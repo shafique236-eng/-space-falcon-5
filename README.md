@@ -20,6 +20,9 @@ An early Godot 4 prototype for a sci-fi team arena game.
 
 The Godot client sends movement, aim, fire and ability input to the online server and displays replicated player/projectile state. Mobile touch HUD controls have been added in code, but still require Godot runtime and physical Android device testing.
 
+## Android debug APK
+An Android landscape export preset is included as `Android`. The GitHub Actions workflow `Android debug APK` attempts to build a debug APK and upload it as a workflow artifact (14-day retention). Run it from the Actions tab or push a change to the game project files. This is a debug build only; Play Store/release distribution still requires a private release keystore, final app identity review, device testing and store compliance checks.
+
 ## Run the server locally
 ```bash
 cd server
