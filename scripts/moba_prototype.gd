@@ -6,8 +6,8 @@ const MAP := Vector2(1280, 720)
 const BLUE := Color("#4bc7ff")
 const RED := Color("#ff657d")
 const GOLD := Color("#f5c96a")
-const HERO_NAMES := ["Vanguard", "Astra", "Bulwark", "Wraith"]
-const HERO_ROLES := ["Fighter", "Mage", "Tank", "Assassin"]
+const HERO_NAMES := ["Vanguard", "Astra", "Bulwark", "Wraith", "Pyra", "Frostbyte", "Volt", "Terra", "Nova", "Rift", "Solara", "Drakon", "Echo", "Aegis", "Venom", "Zephyr", "Titan", "Lumen", "Cipher", "Onyx"]
+const HERO_ROLES := ["Fighter", "Mage", "Tank", "Assassin", "Mage", "Mage", "Assassin", "Tank", "Mage", "Assassin", "Support", "Fighter", "Support", "Tank", "Assassin", "Fighter", "Tank", "Support", "Mage", "Assassin"]
 const LANES := [Vector2(0, 170), Vector2(0, 360), Vector2(0, 550)]
 const LANE_ENDS := [Vector2(1280, 550), Vector2(1280, 360), Vector2(1280, 170)]
 
@@ -67,7 +67,7 @@ func _input(event: InputEvent) -> void:
 			elif event.position.distance_to(Vector2(1020, 500)) < 70:
 				skill_down = true
 			elif event.position.y < 110 and event.position.x > 760:
-				hero_pick = clampi(int((event.position.x - 760) / 125), 0, 3)
+				hero_pick = clampi(int((event.position.x - 760) / 26), 0, HERO_NAMES.size() - 1)
 		else:
 			if event.index == touch_id:
 				touch_id = -1
@@ -78,7 +78,7 @@ func _input(event: InputEvent) -> void:
 		_update_stick(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_4:
-			hero_pick = event.keycode - KEY_1
+			hero_pick = mini(event.keycode - KEY_1, HERO_NAMES.size() - 1)
 		if event.keycode == KEY_SPACE:
 			attack_down = true
 		if event.keycode == KEY_Q:
@@ -145,6 +145,47 @@ func _use_skill() -> void:
 			hero_pos.x = minf(1215, hero_pos.x + 85)
 			hero_hp = minf(100.0, hero_hp + 12.0)
 			_damage_area(80.0, 52.0)
+		4: # Pyra — solar flare
+			_damage_area(220.0, 38.0)
+		5: # Frostbyte — frost nova
+			_damage_area(145.0, 34.0)
+		6: # Volt — chain pulse
+			_damage_area(165.0, 42.0)
+		7: # Terra — stone guard
+			hero_hp = minf(100.0, hero_hp + 38.0)
+			_damage_area(90.0, 25.0)
+		8: # Nova — meteor burst
+			_damage_area(250.0, 48.0)
+		9: # Rift — phase dash
+			hero_pos.x = minf(1215, hero_pos.x + 155)
+			_damage_area(95.0, 46.0)
+		10: # Solara — healing radiance
+			hero_hp = minf(100.0, hero_hp + 45.0)
+			_damage_area(110.0, 22.0)
+		11: # Drakon — dragon slam
+			hero_pos.x = minf(1215, hero_pos.x + 55)
+			_damage_area(135.0, 58.0)
+		12: # Echo — sonic wave
+			_damage_area(205.0, 36.0)
+		13: # Aegis — fortress pulse
+			hero_hp = minf(100.0, hero_hp + 32.0)
+			_damage_area(75.0, 32.0)
+		14: # Venom — toxic burst
+			_damage_area(175.0, 44.0)
+		15: # Zephyr — wind dash
+			hero_pos.x = minf(1215, hero_pos.x + 115)
+			_damage_area(120.0, 37.0)
+		16: # Titan — seismic smash
+			_damage_area(155.0, 62.0)
+			hero_hp = minf(100.0, hero_hp + 18.0)
+		17: # Lumen — restorative beam
+			hero_hp = minf(100.0, hero_hp + 50.0)
+			_damage_area(90.0, 20.0)
+		18: # Cipher — arcane overload
+			_damage_area(190.0, 52.0)
+		19: # Onyx — shadow execution
+			hero_pos.x = minf(1215, hero_pos.x + 70)
+			_damage_area(105.0, 68.0)
 
 func _damage_area(radius: float, amount: float) -> void:
 	for m in minions:
@@ -280,10 +321,11 @@ func _draw() -> void:
 	# Header and battle HUD.
 	draw_rect(Rect2(0, 0, 1280, 78), Color(0.02, 0.06, 0.11, 0.92))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 31), "SPACE FALCON 5  /  ORBITAL CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 600, 22, Color("#e4f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "5v5 MOBA TEST  •  3 LANES  •  DESTROY THE ENEMY CORE", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 ORIGINAL HEROES  •  3 LANES  •  DESTROY THE ENEMY CORE", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(760, 58), "PICK 1-20: TAP TOP STRIP", HORIZONTAL_ALIGNMENT_LEFT, 480, 13, Color("#f5c96a"))
 	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d   GOLD %d   LV %d" % [int(hero_hp), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 320, 17, GOLD)
 	draw_rect(Rect2(0, 680, 1280, 40), Color(0.02, 0.06, 0.11, 0.92))
-	draw_string(ThemeDB.fallback_font, Vector2(24, 706), "HERO: %s (%s)   •   WASD / JOYSTICK: MOVE   •   SPACE: ATTACK   •   Q: SKILL" % [HERO_NAMES[hero_pick], HERO_ROLES[hero_pick]], HORIZONTAL_ALIGNMENT_LEFT, 900, 14, Color("#c5deed"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 706), "HERO %02d: %s (%s)   •   JOYSTICK: MOVE   •   ATTACK   •   Q: SKILL" % [hero_pick + 1, HERO_NAMES[hero_pick], HERO_ROLES[hero_pick]], HORIZONTAL_ALIGNMENT_LEFT, 1050, 14, Color("#c5deed"))
 	_draw_mobile_hud()
 	if game_over:
 		draw_rect(Rect2(220, 270, 840, 150), Color(0.01, 0.04, 0.08, 0.95))
