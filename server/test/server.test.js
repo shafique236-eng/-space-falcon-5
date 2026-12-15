@@ -153,3 +153,44 @@ test("server owns player movement and broadcasts authoritative state", async () 
   assert.ok(moved.x <= 1245 && moved.y >= 80 && moved.y <= 685);
   clients.forEach((client) => client.close());
 });
+
+test("server combat damages enemies but never teammates", async () => {
+  const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
+  const found = clients.map((socket) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for match_found")), 10000);
+    socket.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "match_found") { clearTimeout(timeout); resolve(message); }
+    });
+    socket.on("error", reject);
+  }));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  const roster = await Promise.all(found);
+  const blue = clients[0];
+  const silver = clients[5];
+  const waitForHealth = (socket, playerId, health) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for health update")), 6000);
+    const handler = (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "state") {
+        const player = message.players.find((item) => item.playerId === playerId);
+        if (player && player.health === health) {
+          clearTimeout(timeout);
+          socket.off("message", handler);
+          resolve(player);
+        }
+      }
+    };
+    socket.on("message", handler);
+  });
+  const blueHealth = waitForHealth(blue, roster[0].playerId, 100);
+  const silverHealth = waitForHealth(blue, roster[5].playerId, 100);
+  await Promise.all([blueHealth, silverHealth]);
+  blue.send(JSON.stringify({ type: "input", payload: {
+    move_x: 0, move_y: 0, aim_x: 1100, aim_y: 140, hero: "FALCON", fire: true
+  }}));
+  const enemyHit = waitForHealth(blue, roster[5].playerId, 75);
+  const teammateStillSafe = waitForHealth(blue, roster[1].playerId, 100);
+  await Promise.all([enemyHit, teammateStillSafe]);
+  clients.forEach((socket) => socket.close());
+});
