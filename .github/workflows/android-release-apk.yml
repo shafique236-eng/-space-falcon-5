@@ -82,7 +82,7 @@ jobs:
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p "$HOME/.android" build
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/spacefalcon5-release.jks"
@@ -99,7 +99,7 @@ jobs:
               marker + '\n'
               + 'keystore/release="' + str(Path.home() / ".android/spacefalcon5-release.jks") + '"\n'
               + 'keystore/release_user="' + os.environ["RELEASE_KEY_ALIAS"] + '"\n'
-              + 'keystore/release_password="' + os.environ["RELEASE_KEY_PASSWORD"] + '"'
+              + 'keystore/release_password="' + os.environ["RELEASE_KEYSTORE_PASSWORD"] + '"'
           )
           path.write_text(data.replace(marker, signing, 1))
           PY
