@@ -5,7 +5,7 @@ extends Node
 
 signal live_content_updated(content: Dictionary)
 
-const CURRENT_VERSION_CODE := 1
+var current_version_code := 1
 const MANIFEST_URL := "https://raw.githubusercontent.com/shafique236-eng/-space-falcon-5/main/update/manifest.json"
 const LIVE_CONTENT_PATH := "user://live_content.json"
 
@@ -18,9 +18,14 @@ var _update_url_opened := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	current_version_code = int(ProjectSettings.get_setting("application/config/version_code", 1))
 	_build_overlay()
 	_set_overlay_visible(false)
 	_start_manifest_check()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and not update_required:
+		_start_manifest_check()
 
 func _build_overlay() -> void:
 	update_overlay = CanvasLayer.new()
@@ -70,6 +75,9 @@ func _start_manifest_check() -> void:
 		_on_check_unavailable()
 
 func _on_manifest_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if manifest_request:
+		manifest_request.queue_free()
+		manifest_request = null
 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
 		_on_check_unavailable()
 		return
@@ -86,7 +94,7 @@ func _on_manifest_completed(result: int, response_code: int, _headers: PackedStr
 	if content_version > _get_cached_content_version() and str(parsed.get("content_url", "")).begins_with("https://"):
 		_download_live_content(str(parsed["content_url"]))
 
-	if CURRENT_VERSION_CODE < minimum_version or remote_version > CURRENT_VERSION_CODE:
+	if current_version_code < minimum_version or remote_version > current_version_code:
 		_require_binary_update(str(parsed.get("apk_url", "")), str(parsed.get("version_name", "New version")))
 	else:
 		_set_overlay_visible(false)
