@@ -144,10 +144,12 @@ func _request_phone_otp() -> void:
 	if not phone_number.begins_with("+") or phone_number.length() < 8:
 		_set_status("Enter a valid phone number with country code, for example +91...")
 		return
+	if firebase_phone_auth == null:
+		_set_status("Phone OTP requires the Firebase Android plugin. It is not loaded in this build yet.")
+		return
 	_set_status("Requesting secure SMS verification...")
 	emit_signal("phone_otp_send_requested", phone_number)
-	if firebase_phone_auth != null:
-		firebase_phone_auth.sendPhoneOtp(phone_number)
+	firebase_phone_auth.sendPhoneOtp(phone_number)
 
 # Called by the native Firebase Phone Auth bridge after SMS is sent.
 func receive_phone_otp_sent(verification_id: String) -> void:
@@ -162,10 +164,12 @@ func _request_phone_otp_verification() -> void:
 	if sms_code.is_empty():
 		_set_status("Enter the OTP received by SMS.")
 		return
+	if firebase_phone_auth == null:
+		_set_status("Firebase Android plugin is not loaded. OTP cannot be verified in this build.")
+		return
 	_set_status("Verifying OTP securely...")
 	emit_signal("phone_otp_verify_requested", phone_verification_id, sms_code)
-	if firebase_phone_auth != null:
-		firebase_phone_auth.verifyPhoneOtp(sms_code)
+	firebase_phone_auth.verifyPhoneOtp(sms_code)
 
 # Called by the native Firebase Phone Auth bridge after successful verification.
 func complete_phone_otp_sign_in(uid: String, id_token: String, new_refresh_token: String) -> void:
