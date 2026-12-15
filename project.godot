@@ -8,7 +8,7 @@ config/name="Space Falcon 5"
 config/version="1.0.0"
 config/version_code=1
 config/icon="res://assets/space_falcon_5_icon.svg"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Arena3D.tscn"
 config/features=PackedStringArray("4.2", "GL Compatibility")
 
 [display]
@@ -17,7 +17,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="canvas_items"
+window/stretch/mode="viewport"
 
 [rendering]
 textures/vram_compression/import_etc2_astc=true
