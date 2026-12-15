@@ -8,6 +8,8 @@ signal sign_in_failed(message: String)
 signal provider_sign_in_requested(provider: String)
 signal phone_otp_send_requested(phone_number: String)
 signal phone_otp_verify_requested(verification_id: String, sms_code: String)
+signal push_token_received(token: String)
+signal push_token_failed(message: String)
 
 const FIREBASE_API_KEY := "REPLACE_WITH_FIREBASE_WEB_API_KEY"
 const FIREBASE_AUTH_URL := "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp"
@@ -127,6 +129,9 @@ func _connect_native_phone_auth() -> void:
 	firebase_phone_auth.phone_auth_success.connect(_on_native_phone_auth_success)
 	firebase_phone_auth.phone_auth_failed.connect(_on_native_phone_auth_failed)
 	firebase_phone_auth.phone_otp_auto_verified.connect(_on_native_phone_auto_verified)
+	firebase_phone_auth.fcm_token_received.connect(_on_fcm_token_received)
+	firebase_phone_auth.fcm_token_failed.connect(_on_fcm_token_failed)
+	firebase_phone_auth.requestFcmToken()
 	firebase_phone_auth.restoreSession()
 
 func _on_native_phone_auth_success(uid: String, id_token: String, native_refresh_token: String) -> void:
@@ -138,6 +143,14 @@ func _on_native_phone_auth_failed(message: String) -> void:
 
 func _on_native_phone_auto_verified(_message: String) -> void:
 	_set_status("Phone number automatically verified by Firebase.")
+
+func _on_fcm_token_received(token: String) -> void:
+	if token.is_empty():
+		return
+	emit_signal("push_token_received", token)
+
+func _on_fcm_token_failed(message: String) -> void:
+	emit_signal("push_token_failed", message)
 
 func _request_phone_otp() -> void:
 	var phone_number := phone_input.text.strip_edges()
