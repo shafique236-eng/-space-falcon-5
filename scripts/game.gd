@@ -3,21 +3,41 @@ extends Node2D
 const HEROES := ["FALCON", "TITAN", "NOVA", "PHANTOM"]
 const PLAYER_SPEED := 300.0
 const SHOT_SPEED := 620.0
+const SERVER_URL := "wss://space-falcon-5-network-prototype.onrender.com/ws"
 
 var player_position := Vector2(640, 360)
 var aim_position := Vector2(900, 360)
 var shots: Array[Dictionary] = []
 var bots: Array[Dictionary] = []
+var remote_players: Dictionary = {}
 var hero_index := 0
 var special_cooldown := 0.0
 var fire_cooldown := 0.0
-var status_text := "WASD / arrows: move | Mouse: aim + click: fire | Q: special | 1-4: hero"
+var network_send_timer := 0.0
+var network_peer := WebSocketPeer.new()
+var network_connected := false
+var player_id := ""
+var match_id := ""
+var team_name := ""
+var status_text := "N: connect online | WASD/arrows: move | Mouse: aim/fire | Q: special | 1-4: hero"
 
 func _ready() -> void:
-	get_viewport().set("gui_embed_subwindows", true)
 	for i in range(6):
 		bots.append({"pos": Vector2(180 + (i % 3) * 110, 150 + int(i / 3) * 390), "hp": 3.0, "team": "red"})
 	queue_redraw()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
+		_connect_online()
+
+func _connect_online() -> void:
+	if network_peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING or network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		return
+	var err := network_peer.connect_to_url(SERVER_URL)
+	if err != OK:
+		status_text = "Online connection failed: " + str(err)
+	else:
+		status_text = "Connecting to online matchmaking..."
 
 func _process(delta: float) -> void:
 	var direction := Vector2(
@@ -44,9 +64,53 @@ func _process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_2): hero_index = 1
 	if Input.is_key_pressed(KEY_3): hero_index = 2
 	if Input.is_key_pressed(KEY_4): hero_index = 3
+	_update_network(delta)
 	_update_shots(delta)
 	_update_bots(delta)
 	queue_redraw()
+
+func _update_network(delta: float) -> void:
+	network_peer.poll()
+	var state := network_peer.get_ready_state()
+	if state == WebSocketPeer.STATE_OPEN:
+		if not network_connected:
+			network_connected = true
+			status_text = "Online connected. Waiting for 10 players..."
+		while network_peer.get_available_packet_count() > 0:
+			var packet := network_peer.get_packet().get_string_from_utf8()
+			var message = JSON.parse_string(packet)
+			if typeof(message) != TYPE_DICTIONARY:
+				continue
+			match message.get("type", ""):
+				"queued":
+					status_text = "Matchmaking queue: " + str(message.get("position", "?")) + "/10 players"
+				"match_found":
+					player_id = str(message.get("playerId", ""))
+					match_id = str(message.get("matchId", ""))
+					team_name = str(message.get("team", ""))
+					status_text = "Match " + match_id + " | " + team_name.to_upper() + " team | " + player_id
+				"player_input":
+					var remote_id := str(message.get("playerId", ""))
+					var payload = message.get("payload", {})
+					if typeof(payload) == TYPE_DICTIONARY and remote_id != "":
+						remote_players[remote_id] = payload
+				"player_left":
+					remote_players.erase(str(message.get("playerId", "")))
+		elif state == WebSocketPeer.STATE_CLOSED and network_connected:
+			network_connected = false
+			status_text = "Online connection closed. Press N to reconnect."
+		if state == WebSocketPeer.STATE_OPEN and not match_id.is_empty():
+			network_send_timer -= delta
+			if network_send_timer <= 0.0:
+				var payload := {
+					"x": player_position.x,
+					"y": player_position.y,
+					"hero": HEROES[hero_index],
+					"aim_x": aim_position.x,
+					"aim_y": aim_position.y
+				}
+				network_peer.send_text(JSON.stringify({"type": "input", "payload": payload}))
+				network_send_timer = 0.1
 
 func _fire() -> void:
 	var aim := (aim_position - player_position).normalized()
@@ -96,11 +160,17 @@ func _draw() -> void:
 	for y in range(70, 720, 64):
 		draw_line(Vector2(0, y), Vector2(1280, y), Color("#142b40"), 1.0)
 	draw_rect(Rect2(18, 18, 1244, 46), Color("#10283c"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  BLUE SQUAD  vs  RED TRAINING BOTS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  ONLINE 5v5 MATCHMAKING PROTOTYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
 	for bot in bots:
 		if bot.hp > 0:
 			draw_circle(bot.pos, 20.0, Color("#b84a5b"))
 			draw_arc(bot.pos, 25.0, 0, TAU, 32, Color("#ff9ba7"), 3.0)
+	for remote_id in remote_players:
+		var remote = remote_players[remote_id]
+		var remote_pos := Vector2(float(remote.get("x", 0.0)), float(remote.get("y", 0.0)))
+		draw_circle(remote_pos, 22.0, Color("#91a9ff"))
+		draw_arc(remote_pos, 28.0, 0, TAU, 40, Color("#9daeff"), 3.0)
+		draw_string(ThemeDB.fallback_font, remote_pos + Vector2(-20, -34), str(remote_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for shot in shots:
 		draw_circle(shot.pos, 6.0, Color("#7be7ff"))
 	draw_line(player_position, aim_position, Color("#4e829f"), 1.0)
