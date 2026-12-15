@@ -20,8 +20,11 @@ var hero_level := 1
 var xp := 0
 var hud_label: Label
 var player_parts: Array[Node3D] = []
+var hero_roster: Array = []
+var selected_hero_name := "Vanguard"
 
 func _ready() -> void:
+	_load_hero_roster()
 	_build_world()
 	_build_player()
 	_build_enemies()
@@ -43,9 +46,35 @@ func _process(delta: float) -> void:
 		_cast_skill(skill_requested)
 		skill_requested = -1
 	if hud_label:
-		hud_label.text = "SPACE FALCON 5  |  KILLS %d  |  LV %d  |  XP %d" % [kills, hero_level, xp]
+		hud_label.text = "%s  |  KILLS %d  |  LV %d  |  XP %d  |  HEROES %d" % [selected_hero_name, kills, hero_level, xp, hero_roster.size()]
+
+func _load_hero_roster() -> void:
+	var file := FileAccess.open("res://data/hero_roster_3d.json", FileAccess.READ)
+	if file:
+		var parsed = JSON.parse_string(file.get_as_text())
+		if parsed is Dictionary and parsed.has("heroes"):
+			hero_roster = parsed["heroes"]
 
 func _build_world() -> void:
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.015, 0.035, 0.12)
+	sky_material.sky_horizon_color = Color(0.08, 0.18, 0.26)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.38, 0.5, 0.68)
+	environment.ambient_light_energy = 0.7
+	environment_node.environment = environment
+	add_child(environment_node)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.25
+	sun.shadow_enabled = true
+	add_child(sun)
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(42, 42)
