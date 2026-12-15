@@ -1,11 +1,13 @@
 extends Node
 # Firebase Authentication gate for Space Falcon 5.
-# Phone OTP is intentionally unsupported. Google/Facebook OAuth credentials must
-# be supplied by a native Android sign-in bridge before Firebase token exchange.
+# Google, Facebook and phone OTP sign-in. Native Android/Firebase phone-auth
+# bridge must deliver OTP callbacks; never implement SMS OTP verification locally.
 
 signal signed_in(firebase_uid: String, id_token: String)
 signal sign_in_failed(message: String)
 signal provider_sign_in_requested(provider: String)
+signal phone_otp_send_requested(phone_number: String)
+signal phone_otp_verify_requested(verification_id: String, sms_code: String)
 
 const FIREBASE_API_KEY := "REPLACE_WITH_FIREBASE_WEB_API_KEY"
 const FIREBASE_AUTH_URL := "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp"
@@ -16,6 +18,11 @@ var auth_layer: CanvasLayer
 var status_label: Label
 var google_button: Button
 var facebook_button: Button
+var phone_input: LineEdit
+var otp_input: LineEdit
+var otp_send_button: Button
+var otp_verify_button: Button
+var phone_verification_id := ""
 var auth_request: HTTPRequest
 var refresh_request: HTTPRequest
 var current_provider := ""
@@ -47,7 +54,7 @@ func _build_login_gate() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = Vector2(-250, -170)
-	panel.size = Vector2(500, 340)
+	panel.size = Vector2(520, 540)
 	auth_layer.add_child(panel)
 
 	var layout := VBoxContainer.new()
@@ -78,11 +85,70 @@ func _build_login_gate() -> void:
 	facebook_button.pressed.connect(_request_provider_sign_in.bind("facebook.com"))
 	layout.add_child(facebook_button)
 
+	phone_input = LineEdit.new()
+	phone_input.placeholder_text = "Mobile number with country code (e.g. +91...)"
+	phone_input.custom_minimum_size = Vector2(0, 48)
+	layout.add_child(phone_input)
+
+	otp_send_button = Button.new()
+	otp_send_button.text = "SEND PHONE OTP"
+	otp_send_button.custom_minimum_size = Vector2(0, 48)
+	otp_send_button.pressed.connect(_request_phone_otp)
+	layout.add_child(otp_send_button)
+
+	otp_input = LineEdit.new()
+	otp_input.placeholder_text = "Enter SMS verification code"
+	otp_input.custom_minimum_size = Vector2(0, 48)
+	otp_input.max_length = 10
+	layout.add_child(otp_input)
+
+	otp_verify_button = Button.new()
+	otp_verify_button.text = "VERIFY OTP"
+	otp_verify_button.custom_minimum_size = Vector2(0, 48)
+	otp_verify_button.pressed.connect(_request_phone_otp_verification)
+	layout.add_child(otp_verify_button)
+
 	status_label = Label.new()
-	status_label.text = "Choose Google or Facebook. Phone OTP and guest play are disabled."
+	status_label.text = "Sign in with Google, Facebook, or mobile OTP. Guest play is disabled."
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(status_label)
+
+func _request_phone_otp() -> void:
+	var phone_number := phone_input.text.strip_edges()
+	if not phone_number.begins_with("+") or phone_number.length() < 8:
+		_set_status("Enter a valid phone number with country code, for example +91...")
+		return
+	_set_status("Requesting secure SMS verification...")
+	emit_signal("phone_otp_send_requested", phone_number)
+
+# Called by the native Firebase Phone Auth bridge after SMS is sent.
+func receive_phone_otp_sent(verification_id: String) -> void:
+	phone_verification_id = verification_id
+	_set_status("OTP sent. Enter the code received by SMS.")
+
+func _request_phone_otp_verification() -> void:
+	if phone_verification_id.is_empty():
+		_set_status("Please request an OTP first.")
+		return
+	var sms_code := otp_input.text.strip_edges()
+	if sms_code.is_empty():
+		_set_status("Enter the OTP received by SMS.")
+		return
+	_set_status("Verifying OTP securely...")
+	emit_signal("phone_otp_verify_requested", phone_verification_id, sms_code)
+
+# Called by the native Firebase Phone Auth bridge after successful verification.
+func complete_phone_otp_sign_in(uid: String, id_token: String, new_refresh_token: String) -> void:
+	if uid.is_empty() or id_token.is_empty() or new_refresh_token.is_empty():
+		_set_status("Phone sign-in returned incomplete credentials.")
+		return
+	firebase_uid = uid
+	firebase_id_token = id_token
+	refresh_token = new_refresh_token
+	phone_verification_id = ""
+	_save_session()
+	_finish_sign_in()
 
 func _show_gate() -> void:
 	if auth_layer:
