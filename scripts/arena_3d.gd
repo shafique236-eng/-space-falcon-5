@@ -22,6 +22,9 @@ var hud_label: Label
 var player_parts: Array[Node3D] = []
 var hero_roster: Array = []
 var selected_hero_name := "Vanguard"
+var impact_shake := 0.0
+var impact_strength := 0.0
+var hero_visual_root: Node3D
 
 func _ready() -> void:
 	_load_hero_roster()
@@ -39,6 +42,7 @@ func _process(delta: float) -> void:
 	_update_enemies(delta)
 	_update_camera(delta)
 	_animate_player()
+	impact_shake = move_toward(impact_shake, 0.0, delta * 2.8)
 	if attack_requested:
 		_attack()
 		attack_requested = false
@@ -97,7 +101,9 @@ func _build_player() -> void:
 	player.name = "FalconHero3D"
 	player.position = Vector3(0, 0, 5)
 	add_child(player)
-	_build_hero_model(player, selected_hero_name, _hero_role(selected_hero_name))
+	hero_visual_root = Node3D.new()
+	player.add_child(hero_visual_root)
+	_build_hero_model(hero_visual_root, selected_hero_name, _hero_role(selected_hero_name))
 
 
 func _build_enemies() -> void:
@@ -313,6 +319,9 @@ func _update_enemies(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var target := player.global_position + Vector3(0, 12, 16)
+	if impact_shake > 0.01:
+		var shake_offset := Vector3(sin(elapsed * 71.0), cos(elapsed * 83.0), sin(elapsed * 59.0)) * impact_shake * impact_strength
+		target += shake_offset
 	camera.global_position = camera.global_position.lerp(target, minf(1.0, delta * 4.0))
 	camera.look_at(player.global_position + Vector3(0, 0.8, 0), Vector3.UP)
 
@@ -324,17 +333,22 @@ func _animate_player() -> void:
 		player_parts[1].rotation.x = -swing
 		player_parts[2].rotation.x = -swing
 		player_parts[3].rotation.x = swing
+	if is_instance_valid(hero_visual_root):
+		hero_visual_root.position.y = 0.035 * sin(elapsed * (10.0 if moving else 2.0))
+		hero_visual_root.rotation.z = sin(elapsed * 5.0) * (0.035 if moving else 0.012)
 
 func _attack() -> void:
 	var target := _nearest_enemy(3.0)
 	if target:
 		_damage_enemy(target, 35.0)
 		_spawn_burst(player.global_position + Vector3(0, 1.2, -1.2), Color(0.2, 0.85, 1.0), 0.7)
+		_trigger_impact_feedback(0.32, 0.16)
 
 func _cast_skill(slot: int) -> void:
 	if slot < 0 or slot > 3 or cooldowns[slot] > 0:
 		return
 	cooldowns[slot] = SKILL_COOLDOWNS[slot]
+	_trigger_impact_feedback(0.55 if slot < 3 else 0.95, 0.22 if slot < 3 else 0.42)
 	match slot:
 		0:
 			_spawn_projectile()
@@ -372,7 +386,9 @@ func _damage_enemy(enemy: Node3D, damage: float) -> void:
 		return
 	var health := float(enemy.get_meta("health", 100.0)) - damage
 	enemy.set_meta("health", health)
+	_trigger_impact_feedback(0.48, 0.14)
 	if health <= 0:
+		_trigger_impact_feedback(0.72, 0.26)
 		kills += 1
 		xp += 100
 		if xp >= hero_level * 100 and hero_level < 12:
@@ -381,6 +397,14 @@ func _damage_enemy(enemy: Node3D, damage: float) -> void:
 		enemies.erase(enemy)
 		_spawn_burst(enemy.global_position + Vector3(0, 1, 0), Color(0.5, 1.0, 0.35), 2.0)
 		enemy.queue_free()
+
+
+# Mobile sensory feedback: camera impact and device vibration where supported.
+func _trigger_impact_feedback(strength: float, duration: float) -> void:
+	impact_strength = maxf(impact_strength, strength)
+	impact_shake = maxf(impact_shake, duration * 3.2)
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration)
 
 func _spawn_projectile() -> void:
 	var orb := _add_sphere(self, player.global_position + Vector3(0, 1.4, -1), Vector3.ONE * 0.3, Color(0.1, 0.8, 1.0))
