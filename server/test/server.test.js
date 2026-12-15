@@ -205,3 +205,47 @@ test("server combat damages enemies but never teammates", async () => {
   await Promise.all([enemyHit, teammateStillSafe]);
   clients.forEach((socket) => socket.close());
 });
+
+test("server applies hero abilities and owns the resulting movement", async () => {
+  const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
+  const found = clients.map((socket) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for match_found")), 10000);
+    socket.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "match_found") { clearTimeout(timeout); resolve(message); }
+    });
+    socket.on("error", reject);
+  }));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  const roster = await Promise.all(found);
+  const socket = clients[0];
+  const initial = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for initial state")), 5000);
+    const handler = (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "state") {
+        const player = message.players.find((item) => item.playerId === roster[0].playerId);
+        if (player) { clearTimeout(timeout); socket.off("message", handler); resolve(player); }
+      }
+    };
+    socket.on("message", handler);
+  });
+  socket.send(JSON.stringify({ type: "input", payload: {
+    move_x: 0, move_y: 0, aim_x: 1245, aim_y: 140, hero: "FALCON", ability: true
+  }}));
+  const moved = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for ability movement")), 5000);
+    const handler = (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "state") {
+        const player = message.players.find((item) => item.playerId === roster[0].playerId);
+        if (player && player.x >= initial.x + 150) {
+          clearTimeout(timeout); socket.off("message", handler); resolve(player);
+        }
+      }
+    };
+    socket.on("message", handler);
+  });
+  assert.ok(moved.x >= initial.x + 150, "Falcon dash should be calculated by the server");
+  clients.forEach((client) => client.close());
+});
