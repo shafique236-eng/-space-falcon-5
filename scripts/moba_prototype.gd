@@ -8,6 +8,28 @@ const RED := Color("#ff657d")
 const GOLD := Color("#f5c96a")
 const HERO_NAMES := ["Vanguard", "Astra", "Bulwark", "Wraith", "Pyra", "Frostbyte", "Volt", "Terra", "Nova", "Rift", "Solara", "Drakon", "Echo", "Aegis", "Venom", "Zephyr", "Titan", "Lumen", "Cipher", "Onyx"]
 const HERO_ROLES := ["Fighter", "Mage", "Tank", "Assassin", "Mage", "Mage", "Assassin", "Tank", "Mage", "Assassin", "Support", "Fighter", "Support", "Tank", "Assassin", "Fighter", "Tank", "Support", "Mage", "Assassin"]
+const HERO_SKILL_TYPES := [
+["lunge","blade_arc","war_cry","meteor_break"],
+["star_bolt","astral_ring","gravity_well","supernova"],
+["shield_bash","iron_wall","ground_quake","aegis_dome"],
+["blink","shadow_cut","smoke_veil","phantom_execution"],
+["ember_shot","flame_ring","inferno_dash","solar_cataclysm"],
+["ice_shard","frost_field","glacier_wall","absolute_zero"],
+["spark_shot","static_trap","overcharge","thunderstorm"],
+["stone_fist","root_snare","granite_skin","earthshatter"],
+["comet","nova_ring","meteor_call","starfall"],
+["rift_step","phase_slice","void_trap","rift_collapse"],
+["heal_pulse","sun_mark","sanctuary","radiant_revival"],
+["claw_rush","dragon_breath","scale_guard","dragonfall"],
+["sonic_dart","resonance","echo_clone","world_chord"],
+["bulwark","shield_link","fortress","citadel"],
+["venom_dart","toxic_pool","corrode","plague_storm"],
+["gale_cut","wind_step","cyclone","skybreaker"],
+["titan_fist","fault_line","ironhide","mountain_fall"],
+["light_ray","mend","prism_ward","dawn_rebirth"],
+["hex_bolt","rune_snare","mana_drain","arcane_singularity"],
+["night_slash","dark_veil","soul_mark","eclipse"]
+]
 const HERO_POWER_NAMES := [
 ["Energy Lunge","Blade Arc","War Cry","Meteor Break"],["Star Bolt","Astral Ring","Gravity Well","Supernova"],["Shield Bash","Iron Wall","Ground Quake","Aegis Dome"],["Blink","Shadow Cut","Smoke Veil","Phantom Execution"],["Ember Shot","Flame Ring","Inferno Dash","Solar Cataclysm"],["Ice Shard","Frost Field","Glacier Wall","Absolute Zero"],["Spark Shot","Static Trap","Overcharge","Thunderstorm"],["Stone Fist","Root Snare","Granite Skin","Earthshatter"],["Comet","Nova Ring","Meteor Call","Starfall"],["Rift Step","Phase Slice","Void Trap","Rift Collapse"],["Heal Pulse","Sun Mark","Sanctuary","Radiant Revival"],["Claw Rush","Dragon Breath","Scale Guard","Dragonfall"],["Sonic Dart","Resonance","Echo Clone","World Chord"],["Bulwark","Shield Link","Fortress","Citadel"],["Venom Dart","Toxic Pool","Corrode","Plague Storm"],["Gale Cut","Wind Step","Cyclone","Skybreaker"],["Titan Fist","Fault Line","Ironhide","Mountain Fall"],["Light Ray","Mend","Prism Ward","Dawn Rebirth"],["Hex Bolt","Rune Snare","Mana Drain","Arcane Singularity"],["Night Slash","Dark Veil","Soul Mark","Eclipse"]
 ]
@@ -16,6 +38,8 @@ const LANE_ENDS := [Vector2(1280, 550), Vector2(1280, 360), Vector2(1280, 170)]
 
 var hero_pos := Vector2(175, 360)
 var hero_hp := 100.0
+var hero_shield := 0.0
+var hero_buff_timer := 0.0
 var hero_gold := 0
 var hero_level := 1
 var hero_pick := 0
@@ -119,6 +143,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	elapsed += delta
+	hero_buff_timer = maxf(0.0, hero_buff_timer - delta)
 	var keyboard := Vector2(Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"), Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up"))
 	var direction := keyboard + move_vector
 	if direction.length() > 1.0:
@@ -145,6 +170,7 @@ func _process(delta: float) -> void:
 	_update_towers(delta)
 	if hero_hp <= 0:
 		hero_hp = 100
+		hero_shield = 0
 		hero_pos = Vector2(175, 360)
 	queue_redraw()
 
@@ -156,25 +182,43 @@ func _attack() -> void:
 	hero_gold += 4
 
 func _use_skill(slot: int) -> void:
-	var power := 22.0 + float(hero_pick % 5) * 4.0 + float(slot) * 10.0
-	var radius := 90.0 + float((hero_pick + slot) % 4) * 25.0
-	match slot:
-		0:
-			if HERO_ROLES[hero_pick] in ["Fighter", "Assassin"]:
-				hero_pos.x = minf(1215, hero_pos.x + 55.0)
-			_damage_area(radius, power)
-		1:
+	# Every hero/slot has its own skill identity and tuned combat profile.
+	var skill: String = HERO_SKILL_TYPES[hero_pick][slot]
+	var base_damage := 24.0 + float(hero_pick % 5) * 3.0 + float(slot) * 7.0
+	var radius := 78.0 + float((hero_pick * 3 + slot * 7) % 5) * 18.0
+	match skill:
+		"lunge", "inferno_dash", "rift_step", "wind_step", "claw_rush":
+			hero_pos.x = minf(1215.0, hero_pos.x + 105.0)
+			_damage_area(radius, base_damage * 1.25)
+		"blink", "phase_slice", "night_slash":
+			hero_pos.x = minf(1215.0, hero_pos.x + 145.0)
+			_damage_area(radius * 0.8, base_damage * 1.65)
+		"blade_arc", "shadow_cut", "gale_cut", "shield_bash", "titan_fist":
+			_damage_area(radius + 24.0, base_damage * 1.45)
+		"war_cry", "overcharge", "granite_skin", "scale_guard", "ironhide", "dark_veil":
+			hero_shield = minf(85.0, hero_shield + 35.0 + slot * 8.0)
+			hero_buff_timer = 4.0
+			_damage_area(radius * 0.65, base_damage * 0.65)
+		"heal_pulse", "mend", "radiant_revival":
+			hero_hp = minf(100.0, hero_hp + (32.0 if slot < 3 else 55.0))
+			_damage_area(radius * 0.65, base_damage * 0.45)
+		"astral_ring", "flame_ring", "frost_field", "nova_ring", "sanctuary", "toxic_pool", "cyclone":
+			_damage_area(radius + 55.0, base_damage * 1.1)
+			if skill in ["sanctuary"]:
+				hero_hp = minf(100.0, hero_hp + 24.0)
+		"gravity_well", "root_snare", "static_trap", "void_trap", "rune_snare":
+			_damage_area(radius + 15.0, base_damage * 1.3)
+		"meteor_break", "supernova", "ground_quake", "aegis_dome", "solar_cataclysm", "absolute_zero", "thunderstorm", "earthshatter", "meteor_call", "starfall", "rift_collapse", "dragonfall", "world_chord", "citadel", "plague_storm", "skybreaker", "mountain_fall", "dawn_rebirth", "arcane_singularity", "eclipse":
+			_damage_area(radius + 115.0, base_damage * 2.35)
 			if HERO_ROLES[hero_pick] in ["Tank", "Support"]:
-				hero_hp = minf(100.0, hero_hp + 22.0)
-			_damage_area(radius + 25.0, power * 0.9)
-		2:
-			if HERO_ROLES[hero_pick] in ["Assassin", "Mage"]:
-				hero_pos.x = minf(1215, hero_pos.x + 35.0)
-			_damage_area(radius + 45.0, power * 1.2)
-		3:
-			if HERO_ROLES[hero_pick] in ["Tank", "Support"]:
-				hero_hp = minf(100.0, hero_hp + 35.0)
-			_damage_area(radius + 100.0, power * 2.2)
+				hero_hp = minf(100.0, hero_hp + 28.0)
+		"star_bolt", "ember_shot", "ice_shard", "spark_shot", "stone_fist", "comet", "sun_mark", "sonic_dart", "venom_dart", "light_ray", "hex_bolt":
+			_damage_area(radius * 0.55, base_damage * 1.8)
+		"iron_wall", "glacier_wall", "fortress", "prism_ward", "echo_clone", "shield_link", "smoke_veil", "resonance", "corrode", "mana_drain", "phantom_execution":
+			hero_shield = minf(85.0, hero_shield + 22.0)
+			_damage_area(radius + 35.0, base_damage * 1.15)
+		_:
+			_damage_area(radius, base_damage)
 
 func _damage_area(radius: float, amount: float) -> void:
 	for m in minions:
@@ -312,7 +356,7 @@ func _draw() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(24, 31), "SPACE FALCON 5  /  ORBITAL CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 600, 22, Color("#e4f5ff"))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 HEROES  •  FOUR POWERS EACH  •  3 LANES", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
 	draw_string(ThemeDB.fallback_font, Vector2(760, 58), "PICK 1-20: TAP TOP STRIP", HORIZONTAL_ALIGNMENT_LEFT, 480, 13, Color("#f5c96a"))
-	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d   GOLD %d   LV %d" % [int(hero_hp), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 320, 17, GOLD)
+	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d  SH %d  GOLD %d  LV %d" % [int(hero_hp), int(hero_shield), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 340, 17, GOLD)
 	draw_rect(Rect2(0, 680, 1280, 40), Color(0.02, 0.06, 0.11, 0.92))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 706), "HERO %02d: %s (%s)   •   JOYSTICK: MOVE   •   ATTACK   •   Q: SKILL" % [hero_pick + 1, HERO_NAMES[hero_pick], HERO_ROLES[hero_pick]], HORIZONTAL_ALIGNMENT_LEFT, 1050, 14, Color("#c5deed"))
 	_draw_mobile_hud()
