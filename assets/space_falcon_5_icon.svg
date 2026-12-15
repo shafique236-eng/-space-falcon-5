@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="36%" r="72%"><stop stop-color="#123d78"/><stop offset=".52" stop-color="#06152f"/><stop offset="1" stop-color="#020611"/></radialGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#8da9c9"/><stop offset=".68" stop-color="#243d60"/><stop offset="1" stop-color="#d9e8f7"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a1"/><stop offset=".42" stop-color="#ffbd28"/><stop offset="1" stop-color="#9b5100"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9ffff"/><stop offset=".45" stop-color="#00aaff"/><stop offset="1" stop-color="#0751c9"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#round)">
+ <rect width="512" height="512" fill="url(#bg)"/>
+ <circle cx="256" cy="204" r="168" fill="none" stroke="#1d9eff" stroke-width="3" opacity=".45"/>
+ <circle cx="256" cy="204" r="145" fill="#0b2d58" stroke="url(#blue)" stroke-width="5" opacity=".9"/>
+ <path d="M74 225 Q142 88 256 72 Q370 88 438 225 Q353 176 302 170 L256 202 L210 170 Q159 176 74 225Z" fill="#071326" stroke="url(#gold)" stroke-width="8"/>
+ <path d="M92 218 L175 120 L210 190 L256 148 L302 190 L337 120 L420 218 L331 204 L286 238 L256 218 L226 238 L181 204Z" fill="url(#steel)" stroke="#07101f" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M115 230 L194 189 L228 225 L256 246 L284 225 L318 189 L397 230 L326 248 L285 270 L256 254 L227 270 L186 248Z" fill="#102746" stroke="#00aaff" stroke-width="5"/>
+ <path d="M151 244 L222 256 L249 280 L256 306 L263 280 L290 256 L361 244 L310 292 L280 321 L256 340 L232 321 L202 292Z" fill="url(#steel)" stroke="#07101f" stroke-width="8"/>
+ <path d="M184 251 L231 264 L248 282 L224 285 L185 270Z" fill="url(#blue)" filter="url(#glow)"/>
+ <path d="M328 251 L281 264 L264 282 L288 285 L327 270Z" fill="url(#blue)" filter="url(#glow)"/>
+ <path d="M256 276 L285 326 L256 367 L227 326Z" fill="url(#gold)" stroke="#fff0a1" stroke-width="4"/>
+ <path d="M256 367 L256 400" stroke="#00c8ff" stroke-width="5" filter="url(#glow)"/>
+ <path d="M61 352 L162 318 L216 345 L256 362 L296 345 L350 318 L451 352 L363 376 L256 395 L149 376Z" fill="#071326" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M96 352 L177 338 L220 357 L256 369 L292 357 L335 338 L416 352 L351 381 L256 396 L161 381Z" fill="#102b4c" stroke="#1a9fff" stroke-width="3"/>
+ <text x="256" y="458" text-anchor="middle" font-family="Arial,sans-serif" font-size="74" font-weight="900" letter-spacing="5" fill="url(#gold)" stroke="#17233b" stroke-width="5" paint-order="stroke">SF5</text>
+ <path d="M40 474 H472" stroke="#00baff" stroke-width="4" filter="url(#glow)"/>
+ <circle cx="256" cy="38" r="5" fill="#fff" filter="url(#glow)"/>
+</g></svg>
