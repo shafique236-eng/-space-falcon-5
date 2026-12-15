@@ -2,6 +2,7 @@ package com.spacefalcon5.firebaseauth
 
 import android.app.Activity
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
@@ -27,7 +28,14 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
     private fun firebaseAuth(): FirebaseAuth? {
         val activity: Activity = getActivity() ?: return null
         if (FirebaseApp.getApps(activity).isEmpty()) {
-            FirebaseApp.initializeApp(activity) ?: return null
+            val options = FirebaseOptions.Builder()
+                .setApplicationId("1:682855075226:android:179856d401754f5360be23")
+                .setApiKey("AIzaSyCHnyj-fKmb-PwhByP3xW7IjRflsIQYzmM")
+                .setProjectId("space-falcon-5")
+                .setGcmSenderId("682855075226")
+                .setStorageBucket("space-falcon-5.firebasestorage.app")
+                .build()
+            FirebaseApp.initializeApp(activity, options) ?: return null
         }
         return FirebaseAuth.getInstance()
     }
