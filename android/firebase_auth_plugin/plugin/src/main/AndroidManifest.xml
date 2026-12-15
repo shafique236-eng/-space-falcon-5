@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
+        <service
+            android:name="com.spacefalcon5.firebaseauth.SpaceFalconMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <meta-data
             android:name="org.godotengine.plugin.v2.FirebasePhoneAuth"
             android:value="com.spacefalcon5.firebaseauth.FirebasePhoneAuthPlugin" />
