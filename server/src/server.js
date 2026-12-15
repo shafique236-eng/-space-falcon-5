@@ -98,7 +98,30 @@ const server = http.createServer(async (req, res) => {
   res.end(JSON.stringify({ error: "Not found" }));
 });
 
-const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 8192, perMessageDeflate: false });
+const wss = new WebSocketServer({
+  server, path: "/ws", maxPayload: 8192, perMessageDeflate: false,
+  verifyClient: (info, done) => {
+    // Explicit test-only bypass; never enable this in a deployed environment.
+    if (process.env.ALLOW_INSECURE_TEST_CLIENTS === "1" && process.env.NODE_ENV === "test") {
+      info.req.playerUid = "automated-test-player";
+      return done(true);
+    }
+    const header = info.req.headers.authorization || "";
+    if (!header.startsWith("Bearer ")) return done(false, 401, "Firebase ID token required");
+    let app;
+    try { app = getFirebaseAdminApp(); }
+    catch (error) {
+      console.error("WebSocket auth unavailable:", error.message);
+      return done(false, 503, "Authentication service unavailable");
+    }
+    getAuth(app).verifyIdToken(header.slice(7), true)
+      .then((decoded) => {
+        info.req.playerUid = decoded.uid;
+        done(true);
+      })
+      .catch(() => done(false, 401, "Invalid or expired Firebase ID token"));
+  }
+});
 
 function send(socket, data) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data));
@@ -149,7 +172,7 @@ function joinMatch() {
     matches.set(matchId, match);
     sockets.forEach((socket, index) => {
       socket.matchId = matchId;
-      socket.playerId = `p${index + 1}`;
+      socket.playerId = `p${index + 1}`;\n      socket.firebaseUid = socket.playerUid;
       const team = index < 5 ? "blue" : "silver";
       match.players.set(socket.playerId, {
         socket, team, x: index < 5 ? 180 : 1100,
