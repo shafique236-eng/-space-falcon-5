@@ -51,12 +51,17 @@ jobs:
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           fi
+      - name: Build Firebase Phone Auth Android plugin
+        run: |
+          gradle -p android/firebase_auth_plugin --no-daemon --stacktrace :plugin:assembleDebug
+          mkdir -p addons/firebase_phone_auth/bin/debug
+          cp android/firebase_auth_plugin/plugin/build/outputs/aar/plugin-debug.aar addons/firebase_phone_auth/bin/debug/FirebasePhoneAuth-debug.aar
       - name: Create build directory
         run: mkdir -p build
-      - name: Import project
+      - name: Import project and enable Android plugin
         run: godot --headless --editor --path . --quit
-      - name: Export debug APK
-        run: godot --headless --verbose --path . --export-debug "Android" build/SpaceFalcon5-debug.apk
+      - name: Install Android Gradle template and export debug APK
+        run: godot --headless --verbose --path . --install-android-build-template --export-debug "Android" build/SpaceFalcon5-debug.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
