@@ -1,0 +1,326 @@
+extends Node2D
+# Space Falcon 5 — original sci-fi MOBA vertical-slice prototype.
+# This milestone is a local playable battlefield; online authoritative MOBA is a later milestone.
+
+const MAP := Vector2(1280, 720)
+const BLUE := Color("#4bc7ff")
+const RED := Color("#ff657d")
+const GOLD := Color("#f5c96a")
+const HERO_NAMES := ["Vanguard", "Astra", "Bulwark", "Wraith"]
+const HERO_ROLES := ["Fighter", "Mage", "Tank", "Assassin"]
+const LANES := [Vector2(0, 170), Vector2(0, 360), Vector2(0, 550)]
+const LANE_ENDS := [Vector2(1280, 550), Vector2(1280, 360), Vector2(1280, 170)]
+
+var hero_pos := Vector2(175, 360)
+var hero_hp := 100.0
+var hero_gold := 0
+var hero_level := 1
+var hero_pick := 0
+var move_vector := Vector2.ZERO
+var touch_id := -1
+var touch_origin := Vector2(110, 590)
+var attack_down := false
+var skill_down := false
+var skill_cd := 0.0
+var attack_cd := 0.0
+var wave_timer := 1.0
+var elapsed := 0.0
+var blue_base_hp := 1000.0
+var red_base_hp := 1000.0
+var blue_towers := []
+var red_towers := []
+var minions := []
+var bots := []
+var game_over := false
+var result_text := ""
+
+func _ready() -> void:
+	_build_structures()
+	_spawn_team_heroes()
+	_spawn_wave()
+	queue_redraw()
+
+func _build_structures() -> void:
+	for lane_y in [170.0, 360.0, 550.0]:
+		blue_towers.append({"pos": Vector2(390, lane_y), "hp": 300.0, "lane": lane_y, "team": "blue"})
+		red_towers.append({"pos": Vector2(890, lane_y), "hp": 300.0, "lane": lane_y, "team": "red"})
+
+func _spawn_team_heroes() -> void:
+	for i in range(4):
+		bots.append({"pos": Vector2(140.0 + (i % 2) * 35.0, 270.0 + i * 35.0), "team": "blue", "hp": 100.0, "hero": HERO_NAMES[(i + 1) % 4], "cool": 0.0})
+		bots.append({"pos": Vector2(1080.0 + (i % 2) * 35.0, 270.0 + i * 35.0), "team": "red", "hp": 100.0, "hero": HERO_NAMES[(i + 2) % 4], "cool": 0.0})
+
+func _spawn_wave() -> void:
+	for lane_y in [170.0, 360.0, 550.0]:
+		for n in range(3):
+			minions.append({"pos": Vector2(145.0 - n * 22.0, lane_y + (n - 1) * 17.0), "team": "blue", "hp": 45.0, "lane": lane_y, "cool": 0.0})
+			minions.append({"pos": Vector2(1135.0 + n * 22.0, lane_y + (n - 1) * 17.0), "team": "red", "hp": 45.0, "lane": lane_y, "cool": 0.0})
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if event.position.x < 260 and event.position.y > 430:
+				touch_id = event.index
+				_update_stick(event.position)
+			elif event.position.distance_to(Vector2(1140, 590)) < 85:
+				attack_down = true
+			elif event.position.distance_to(Vector2(1020, 500)) < 70:
+				skill_down = true
+			elif event.position.y < 110 and event.position.x > 760:
+				hero_pick = clampi(int((event.position.x - 760) / 125), 0, 3)
+		else:
+			if event.index == touch_id:
+				touch_id = -1
+				move_vector = Vector2.ZERO
+			attack_down = false
+			skill_down = false
+	elif event is InputEventScreenDrag and event.index == touch_id:
+		_update_stick(event.position)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_4:
+			hero_pick = event.keycode - KEY_1
+		if event.keycode == KEY_SPACE:
+			attack_down = true
+		if event.keycode == KEY_Q:
+			skill_down = true
+
+func _update_stick(p: Vector2) -> void:
+	var d := p - touch_origin
+	if d.length() > 68.0:
+		d = d.normalized() * 68.0
+	move_vector = d / 68.0
+
+func _process(delta: float) -> void:
+	if game_over:
+		queue_redraw()
+		return
+	elapsed += delta
+	var keyboard := Vector2(Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"), Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up"))
+	var direction := keyboard + move_vector
+	if direction.length() > 1.0:
+		direction = direction.normalized()
+	hero_pos += direction * 245.0 * delta
+	hero_pos.x = clampf(hero_pos.x, 65, 1215)
+	hero_pos.y = clampf(hero_pos.y, 115, 635)
+	attack_cd = maxf(0.0, attack_cd - delta)
+	skill_cd = maxf(0.0, skill_cd - delta)
+	if attack_down or Input.is_key_pressed(KEY_SPACE):
+		if attack_cd <= 0.0:
+			_attack()
+			attack_cd = 0.55
+	if skill_down or Input.is_key_pressed(KEY_Q):
+		if skill_cd <= 0.0:
+			_use_skill()
+			skill_cd = 6.0
+	wave_timer -= delta
+	if wave_timer <= 0:
+		_spawn_wave()
+		wave_timer = 14.0
+	_update_minions(delta)
+	_update_bots(delta)
+	_update_towers(delta)
+	if hero_hp <= 0:
+		hero_hp = 100
+		hero_pos = Vector2(175, 360)
+	queue_redraw()
+
+func _attack() -> void:
+	var target = _nearest_enemy(hero_pos, 95.0)
+	if target.is_empty():
+		return
+	_damage_target(target, 38.0)
+	hero_gold += 4
+
+func _use_skill() -> void:
+	match hero_pick:
+		0: # Vanguard — forward energy lunge
+			hero_pos.x = minf(1215, hero_pos.x + 125)
+			_damage_area(100.0, 45.0)
+		1: # Astra — ranged starburst
+			_damage_area(185.0, 32.0)
+	2: # Bulwark — shield and nearby impact
+			hero_hp = minf(100.0, hero_hp + 28.0)
+			_damage_area(115.0, 28.0)
+		3: # Wraith — blink strike
+			hero_pos.x = minf(1215, hero_pos.x + 85)
+			hero_hp = minf(100.0, hero_hp + 12.0)
+		_damage_area(80.0, 52.0)
+
+func _damage_area(radius: float, amount: float) -> void:
+	for m in minions:
+		if m.team == "red" and m.pos.distance_to(hero_pos) <= radius:
+			m.hp -= amount
+	for b in bots:
+		if b.team == "red" and b.hp > 0 and b.pos.distance_to(hero_pos) <= radius:
+			b.hp -= amount
+	for t in red_towers:
+		if t.hp > 0 and t.pos.distance_to(hero_pos) <= radius:
+			t.hp -= amount * 0.35
+
+func _nearest_enemy(origin: Vector2, radius: float) -> Dictionary:
+	var best := {}
+	var best_d := radius
+	for m in minions:
+		if m.team == "red" and m.hp > 0:
+			var d: float = origin.distance_to(m.pos)
+			if d < best_d:
+				best = {"kind": "minion", "item": m}
+				best_d = d
+	for b in bots:
+		if b.team == "red" and b.hp > 0:
+			var d: float = origin.distance_to(b.pos)
+			if d < best_d:
+				best = {"kind": "bot", "item": b}
+				best_d = d
+	return best
+
+func _damage_target(target: Dictionary, amount: float) -> void:
+	if target.is_empty():
+		return
+	var item: Dictionary = target.item
+	item.hp -= amount
+	if item.hp <= 0:
+		hero_gold += 35 if target.kind == "bot" else 8
+
+func _update_minions(delta: float) -> void:
+	for m in minions:
+		if m.hp <= 0:
+			continue
+		var dir := 1.0 if m.team == "blue" else -1.0
+		var enemy_team := "red" if m.team == "blue" else "blue"
+		var target: Dictionary = {}
+		var dist := 75.0
+		for other in minions:
+			if other.team == enemy_team and other.hp > 0 and absf(other.pos.y - m.pos.y) < 35:
+				var d: float = m.pos.distance_to(other.pos)
+				if d < dist:
+					target = other
+					dist = d
+		if not target.is_empty():
+			m.cool -= delta
+			if m.cool <= 0:
+				target.hp -= 12
+				m.cool = 1.0
+		else:
+			m.pos.x += dir * 48.0 * delta
+			var enemy_towers = red_towers if m.team == "blue" else blue_towers
+			for tower in enemy_towers:
+				if tower.hp > 0 and absf(tower.pos.y - m.pos.y) < 38 and absf(tower.pos.x - m.pos.x) < 45:
+					m.pos.x -= dir * 48.0 * delta
+					m.cool -= delta
+					if m.cool <= 0:
+					tower.hp -= 8
+						m.cool = 1.0
+					break
+	minions = minions.filter(func(m): return m.hp > 0 and m.pos.x > 30 and m.pos.x < 1250)
+
+func _update_bots(delta: float) -> void:
+	for b in bots:
+		if b.hp <= 0:
+			continue
+		var target_pos := hero_pos if b.team == "red" else Vector2(640, 360)
+		var nearest = _nearest_enemy(b.pos, 65.0)
+		if not nearest.is_empty() and ((nearest.item.team if nearest.kind == "minion" else nearest.item.team) != b.team):
+			b.cool -= delta
+			if b.cool <= 0:
+				nearest.item.hp -= 16
+				b.cool = 1.1
+		else:
+			var direction: Vector2 = (target_pos - b.pos).normalized()
+			b.pos += direction * 28.0 * delta
+		b.pos.x = clampf(b.pos.x, 90, 1190)
+		b.pos.y = clampf(b.pos.y, 115, 635)
+
+func _update_towers(delta: float) -> void:
+	for tower in red_towers:
+		if tower.hp <= 0:
+			continue
+		for m in minions:
+			if m.team == "blue" and m.pos.distance_to(tower.pos) < 170:
+				tower.cool = float(tower.get("cool", 0.0)) - delta
+				if tower.cool <= 0:
+					m.hp -= 24
+					tower.cool = 1.2
+				break
+	if red_towers.all(func(t): return t.hp <= 0) and hero_pos.distance_to(Vector2(1190, 360)) < 100:
+		red_base_hp -= 12.0 * delta
+	if red_base_hp <= 0:
+		game_over = true
+		result_text = "VICTORY — ENEMY CORE DESTROYED"
+	if blue_base_hp <= 0:
+		game_over = true
+		result_text = "DEFEAT — YOUR CORE WAS LOST"
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, MAP), Color("#071522"))
+	# Three luminous lanes in an original orbital-colony battlefield.
+	for y in [170.0, 360.0, 550.0]:
+		draw_rect(Rect2(40, y - 39, 1200, 78), Color("#18364a"))
+		draw_line(Vector2(40, y), Vector2(1240, y), Color("#47758b"), 2.0)
+	# Jungle pockets and terrain islands.
+	for p in [Vector2(300, 265), Vector2(500, 265), Vector2(700, 455), Vector2(930, 265), Vector2(300, 455), Vector2(760, 265)]:
+		draw_circle(p, 48, Color("#102f32"))
+		draw_arc(p, 48, 0, TAU, 36, Color("#2c6a60"), 3)
+		draw_circle(p + Vector2(8, -6), 13, Color("#326b5e"))
+	# Core bases.
+	_draw_core(Vector2(82, 360), BLUE, blue_base_hp)
+	_draw_core(Vector2(1198, 360), RED, red_base_hp)
+	for t in blue_towers: _draw_tower(t, BLUE)
+	for t in red_towers: _draw_tower(t, RED)
+	for m in minions:
+		var c := BLUE if m.team == "blue" else RED
+		draw_circle(m.pos, 10, c)
+		draw_arc(m.pos, 13, 0, TAU, 24, Color.WHITE, 1.5)
+		draw_rect(Rect2(m.pos + Vector2(-12, -18), Vector2(24 * maxf(0, m.hp) / 45.0, 3)), Color("#9cff9c"))
+	for b in bots:
+		if b.hp > 0:
+			var c := BLUE if b.team == "blue" else RED
+			_draw_warrior(b.pos, c, 15, b.hero)
+	_draw_warrior(hero_pos, GOLD, 23, HERO_NAMES[hero_pick])
+	# Header and battle HUD.
+	draw_rect(Rect2(0, 0, 1280, 78), Color(0.02, 0.06, 0.11, 0.92))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 31), "SPACE FALCON 5  /  ORBITAL CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 600, 22, Color("#e4f5ff"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "5v5 MOBA TEST  •  3 LANES  •  DESTROY THE ENEMY CORE", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d   GOLD %d   LV %d" % [int(hero_hp), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 320, 17, GOLD)
+	draw_rect(Rect2(0, 680, 1280, 40), Color(0.02, 0.06, 0.11, 0.92))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 706), "HERO: %s (%s)   •   WASD / JOYSTICK: MOVE   •   SPACE: ATTACK   •   Q: SKILL" % [HERO_NAMES[hero_pick], HERO_ROLES[hero_pick]], HORIZONTAL_ALIGNMENT_LEFT, 900, 14, Color("#c5deed"))
+	_draw_mobile_hud()
+	if game_over:
+		draw_rect(Rect2(220, 270, 840, 150), Color(0.01, 0.04, 0.08, 0.95))
+		draw_string(ThemeDB.fallback_font, Vector2(310, 355), result_text, HORIZONTAL_ALIGNMENT_CENTER, 660, 26, GOLD)
+
+func _draw_core(pos: Vector2, c: Color, hp: float) -> void:
+	draw_circle(pos, 43, Color(c.r, c.g, c.b, 0.15))
+	draw_arc(pos, 42, 0, TAU, 48, c, 5)
+	draw_circle(pos, 23, Color("#172d42"))
+	draw_circle(pos, 10, c)
+	draw_string(ThemeDB.fallback_font, pos + Vector2(-35, 62), "CORE %d" % int(hp), HORIZONTAL_ALIGNMENT_CENTER, 70, 12, Color.WHITE)
+
+func _draw_tower(t: Dictionary, c: Color) -> void:
+	if t.hp <= 0:
+		draw_circle(t.pos, 19, Color("#3a414a"))
+		return
+	draw_circle(t.pos, 28, Color(c.r, c.g, c.b, 0.15))
+	draw_colored_polygon(PackedVector2Array([t.pos + Vector2(0, -25), t.pos + Vector2(20, 15), t.pos + Vector2(-20, 15)]), c)
+	draw_arc(t.pos, 28, 0, TAU, 36, Color.WHITE, 2)
+	draw_rect(Rect2(t.pos + Vector2(-22, -38), Vector2(44 * t.hp / 300.0, 4)), Color("#a5ffb5"))
+
+func _draw_warrior(p: Vector2, c: Color, s: float, label: String) -> void:
+	draw_circle(p + Vector2(0, 5), s + 4, Color(0, 0, 0, 0.35))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-s, -s * 0.4), p + Vector2(-s * 0.55, s), p + Vector2(s * 0.55, s), p + Vector2(s, -s * 0.4), p + Vector2(0, -s)]), c)
+	draw_arc(p, s + 2, 0, TAU, 28, Color("#eaf8ff"), 2)
+	draw_circle(p + Vector2(0, -s * 0.65), s * 0.43, Color("#132b40"))
+	draw_line(p + Vector2(0, -s * 0.7), p + Vector2(s * 0.75, -s * 0.85), GOLD, 3)
+	if s > 20:
+		draw_string(ThemeDB.fallback_font, p + Vector2(-35, -s - 12), label, HORIZONTAL_ALIGNMENT_CENTER, 70, 12, Color.WHITE)
+
+func _draw_mobile_hud() -> void:
+	draw_circle(Vector2(110, 585), 72, Color(0.35, 0.6, 0.8, 0.22))
+	draw_arc(Vector2(110, 585), 72, 0, TAU, 40, Color("#9ddcff"), 3)
+	draw_circle(Vector2(110, 585) + move_vector * 43, 27, Color("#b8d9ef"))
+	draw_circle(Vector2(1145, 585), 58, Color(0.1, 0.6, 0.8, 0.38))
+	draw_arc(Vector2(1145, 585), 60, 0, TAU, 40, Color("#8feaff"), 4)
+	draw_string(ThemeDB.fallback_font, Vector2(1110, 592), "ATTACK", HORIZONTAL_ALIGNMENT_LEFT, 80, 15, Color.WHITE)
+	draw_circle(Vector2(1020, 495), 43, Color(0.55, 0.35, 0.9, 0.4))
+	draw_arc(Vector2(1020, 495), 45, 0, TAU, 40, Color("#d8b7ff"), 3)
+	draw_string(ThemeDB.fallback_font, Vector2(990, 500), "SKILL", HORIZONTAL_ALIGNMENT_LEFT, 70, 14, Color.WHITE)
