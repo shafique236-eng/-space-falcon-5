@@ -43,6 +43,11 @@ var hero_shield := 0.0
 var hero_buff_timer := 0.0
 var hero_gold := 0
 var hero_level := 1
+var hero_sublevel := 1
+var hero_xp := 0
+var hero_xp_to_next := 100
+var hero_kills := 0
+var zombies := []
 var hero_pick := 0
 var move_vector := Vector2.ZERO
 var touch_id := -1
@@ -67,6 +72,7 @@ func _ready() -> void:
 	_build_structures()
 	_spawn_team_heroes()
 	_spawn_wave()
+	_spawn_zombies()
 	queue_redraw()
 
 func _build_structures() -> void:
@@ -78,6 +84,17 @@ func _spawn_team_heroes() -> void:
 	for i in range(4):
 		bots.append({"pos": Vector2(140.0 + (i % 2) * 35.0, 270.0 + i * 35.0), "team": "blue", "hp": 100.0, "hero": HERO_NAMES[(i + 1) % 4], "cool": 0.0})
 		bots.append({"pos": Vector2(1080.0 + (i % 2) * 35.0, 270.0 + i * 35.0), "team": "red", "hp": 100.0, "hero": HERO_NAMES[(i + 2) % 4], "cool": 0.0})
+
+func _spawn_zombies() -> void:
+	var camps := [
+		{"pos": Vector2(300, 265), "kind": "Runner", "hp": 75.0, "max_hp": 75.0, "xp": 55, "cool": 0.0},
+		{"pos": Vector2(500, 265), "kind": "Brute", "hp": 150.0, "max_hp": 150.0, "xp": 95, "cool": 0.0},
+		{"pos": Vector2(700, 455), "kind": "Runner", "hp": 75.0, "max_hp": 75.0, "xp": 55, "cool": 0.0},
+		{"pos": Vector2(930, 265), "kind": "Mutant Titan", "hp": 230.0, "max_hp": 230.0, "xp": 150, "cool": 0.0},
+		{"pos": Vector2(300, 455), "kind": "Brute", "hp": 150.0, "max_hp": 150.0, "xp": 95, "cool": 0.0},
+		{"pos": Vector2(760, 265), "kind": "Runner", "hp": 75.0, "max_hp": 75.0, "xp": 55, "cool": 0.0}
+	]
+	zombies = camps
 
 func _spawn_wave() -> void:
 	for lane_y in [170.0, 360.0, 550.0]:
@@ -168,6 +185,7 @@ func _process(delta: float) -> void:
 		wave_timer = 14.0
 	_update_minions(delta)
 	_update_bots(delta)
+	_update_zombies(delta)
 	_update_towers(delta)
 	if hero_hp <= 0:
 		hero_hp = 100
@@ -228,6 +246,14 @@ func _damage_area(radius: float, amount: float) -> void:
 	for b in bots:
 		if b.team == "red" and b.hp > 0 and b.pos.distance_to(hero_pos) <= radius:
 			b.hp -= amount
+	for z in zombies:
+		if z.hp > 0 and z.pos.distance_to(hero_pos) <= radius:
+			z.hp -= amount
+			if z.hp <= 0 and not z.get("defeated", false):
+				z["defeated"] = true
+				hero_gold += 20
+				hero_kills += 1
+				_gain_hero_xp(int(z.get("xp", 60)))
 	for t in red_towers:
 		if t.hp > 0 and t.pos.distance_to(hero_pos) <= radius:
 			t.hp -= amount * 0.35
@@ -247,6 +273,12 @@ func _nearest_enemy(origin: Vector2, radius: float) -> Dictionary:
 			if d < best_d:
 				best = {"kind": "bot", "item": b}
 				best_d = d
+	for z in zombies:
+		if z.hp > 0:
+			var dz: float = origin.distance_to(z.pos)
+			if dz < best_d:
+				best = {"kind": "zombie", "item": z}
+				best_d = dz
 	return best
 
 func _damage_target(target: Dictionary, amount: float) -> void:
@@ -254,8 +286,52 @@ func _damage_target(target: Dictionary, amount: float) -> void:
 		return
 	var item: Dictionary = target.item
 	item.hp -= amount
-	if item.hp <= 0:
-		hero_gold += 35 if target.kind == "bot" else 8
+	if item.hp <= 0 and not item.get("defeated", false):
+		item["defeated"] = true
+		if target.kind == "bot":
+			hero_gold += 35
+			hero_kills += 1
+			_gain_hero_xp(100)
+		elif target.kind == "zombie":
+			hero_gold += 20
+			hero_kills += 1
+			_gain_hero_xp(int(item.get("xp", 60)))
+		else:
+			hero_gold += 8
+			hero_kills += 1
+			_gain_hero_xp(30)
+
+func _gain_hero_xp(amount: int) -> void:
+	if hero_level >= 4 and hero_sublevel >= 3:
+		return
+	hero_xp += amount
+	while hero_xp >= hero_xp_to_next and not (hero_level >= 4 and hero_sublevel >= 3):
+		hero_xp -= hero_xp_to_next
+		if hero_sublevel < 3:
+			hero_sublevel += 1
+		else:
+			hero_level += 1
+			hero_sublevel = 1
+		hero_hp = minf(100.0 + float(hero_level - 1) * 8.0, hero_hp + 12.0)
+		hero_xp_to_next = 100 + (((hero_level - 1) * 3) + (hero_sublevel - 1)) * 25
+	if hero_level >= 4 and hero_sublevel >= 3:
+		hero_xp = 0
+		hero_xp_to_next = 0
+
+func _update_zombies(delta: float) -> void:
+	for z in zombies:
+		if z.hp <= 0:
+			continue
+		var d: float = z.pos.distance_to(hero_pos)
+		if d < 185.0:
+			var dir: Vector2 = (hero_pos - z.pos).normalized()
+			if d > 48.0:
+				z.pos += dir * (42.0 if z.kind == "Runner" else 25.0) * delta
+		else:
+			z.cool -= delta
+			if z.cool <= 0.0:
+				hero_hp -= 7.0 if z.kind == "Runner" else 13.0
+				z.cool = 1.25
 
 func _update_minions(delta: float) -> void:
 	for m in minions:
@@ -351,13 +427,21 @@ func _draw() -> void:
 		if b.hp > 0:
 			var c := BLUE if b.team == "blue" else RED
 			_draw_warrior(b.pos, c, 15, b.hero)
+	for z in zombies:
+		if z.hp > 0:
+			var zsize := 13.0 if z.kind == "Runner" else (20.0 if z.kind == "Brute" else 27.0)
+			var zcolor := Color("#83a36c") if z.kind == "Runner" else Color("#718b65")
+			draw_circle(z.pos, zsize, zcolor)
+			draw_circle(z.pos + Vector2(-4, -4), 3, Color("#ff3f52"))
+			draw_circle(z.pos + Vector2(4, -4), 3, Color("#ff3f52"))
+			draw_rect(Rect2(z.pos + Vector2(-zsize, -zsize - 8), Vector2(zsize * 2.0 * z.hp / z.max_hp, 4)), RED)
 	_draw_warrior(hero_pos, GOLD, 23, HERO_NAMES[hero_pick])
 	# Header and battle HUD.
 	draw_rect(Rect2(0, 0, 1280, 78), Color(0.02, 0.06, 0.11, 0.92))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 31), "SPACE FALCON 5  /  ORBITAL CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 600, 22, Color("#e4f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 HEROES  •  FOUR POWERS EACH  •  3 LANES", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 HEROES  •  ZOMBIE MUTANTS  •  3 LANES", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
 	draw_string(ThemeDB.fallback_font, Vector2(760, 58), "PICK 1-20: TAP TOP STRIP", HORIZONTAL_ALIGNMENT_LEFT, 480, 13, Color("#f5c96a"))
-	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d  SH %d  GOLD %d  LV %d" % [int(hero_hp), int(hero_shield), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 340, 17, GOLD)
+	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d  SH %d  GOLD %d  LV %d.%d  KILLS %d" % [int(hero_hp), int(hero_shield), hero_gold, hero_level, hero_sublevel, hero_kills], HORIZONTAL_ALIGNMENT_LEFT, 340, 17, GOLD)
 	draw_rect(Rect2(0, 680, 1280, 40), Color(0.02, 0.06, 0.11, 0.92))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 706), "HERO %02d: %s (%s)   •   JOYSTICK: MOVE   •   ATTACK   •   Q: SKILL" % [hero_pick + 1, HERO_NAMES[hero_pick], HERO_ROLES[hero_pick]], HORIZONTAL_ALIGNMENT_LEFT, 1050, 14, Color("#c5deed"))
 	_draw_mobile_hud()
