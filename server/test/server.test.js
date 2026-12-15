@@ -1,0 +1,77 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const net = require("node:net");
+const WebSocket = require("ws");
+const path = require("node:path");
+
+let child;
+let baseUrl;
+let port;
+
+async function freePort() {
+  const server = net.createServer();
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  const selected = address.port;
+  await new Promise((resolve) => server.close(resolve));
+  return selected;
+}
+
+before(async () => {
+  port = await freePort();
+  baseUrl = `http://127.0.0.1:${port}`;
+  child = spawn(process.execPath, ["src/server.js"], {
+    cwd: path.join(__dirname, ".."),
+    env: { ...process.env, PORT: String(port) },
+    stdio: "ignore"
+  });
+  for (let i = 0; i < 60; i++) {
+    try {
+      const response = await fetch(`${baseUrl}/health`);
+      if (response.ok) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error("Server did not become ready");
+});
+
+after(() => {
+  if (child && !child.killed) child.kill("SIGTERM");
+});
+
+test("health endpoint returns service status", async () => {
+  const response = await fetch(`${baseUrl}/health`);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.service, "space-falcon-5-network-prototype");
+});
+
+test("websocket client is added to matchmaking queue", async () => {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+  await once(socket, "open");
+  const [raw] = await once(socket, "message");
+  const message = JSON.parse(raw.toString());
+  assert.equal(message.type, "queued");
+  assert.equal(message.requiredPlayers, 10);
+  socket.close();
+});
+
+test("ten websocket clients are split into two five-player teams", async () => {
+  const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  const results = await Promise.all(clients.map(async (socket) => {
+    while (true) {
+      const [raw] = await once(socket, "message");
+      const message = JSON.parse(raw.toString());
+      if (message.type === "match_found") return message;
+    }
+  }));
+  assert.equal(new Set(results.map((item) => item.matchId)).size, 1);
+  assert.equal(results.filter((item) => item.team === "blue").length, 5);
+  assert.equal(results.filter((item) => item.team === "silver").length, 5);
+  clients.forEach((socket) => socket.close());
+});
