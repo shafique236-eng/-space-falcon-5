@@ -172,7 +172,8 @@ function joinMatch() {
     matches.set(matchId, match);
     sockets.forEach((socket, index) => {
       socket.matchId = matchId;
-      socket.playerId = `p${index + 1}`;\n      socket.firebaseUid = socket.playerUid;
+      socket.playerId = `p${index + 1}`;
+      socket.firebaseUid = socket.playerUid;
       const team = index < 5 ? "blue" : "silver";
       match.players.set(socket.playerId, {
         socket, team, x: index < 5 ? 180 : 1100,
