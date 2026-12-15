@@ -24,7 +24,7 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ["src/server.js"], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(port), NODE_ENV: "test", ALLOW_INSECURE_TEST_CLIENTS: "1" },
     stdio: "ignore"
   });
   for (let i = 0; i < 60; i++) {
@@ -47,6 +47,17 @@ test("health endpoint returns service status", async () => {
   const body = await response.json();
   assert.equal(body.ok, true);
   assert.equal(body.service, "space-falcon-5-network-prototype");
+});
+
+test("admin broadcast endpoint rejects requests without Firebase credentials", async () => {
+  const response = await fetch(`${baseUrl}/admin/notifications/broadcast`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ title: "Test", body: "Test message" })
+  });
+  assert.equal(response.status, 401);
+  const body = await response.json();
+  assert.equal(body.error, "Missing Firebase ID token");
 });
 
 test("websocket client is added to matchmaking queue", async () => {

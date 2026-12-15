@@ -1,0 +1,49 @@
+name: Build Firebase Android plugin
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/firebase_auth_plugin/**"
+      - ".github/workflows/firebase-android-plugin.yml"
+
+jobs:
+  build-plugin:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android command-line tools
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/android-cli.zip
+          mkdir -p /tmp/android-cli
+          unzip -q /tmp/android-cli.zip -d /tmp/android-cli
+          mv /tmp/android-cli/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+      - name: Install Android SDK 34
+        run: |
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Set up Gradle 8.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.6"
+      - name: Build debug and release AAR
+        run: |
+          gradle -p android/firebase_auth_plugin --no-daemon --stacktrace :plugin:assembleDebug :plugin:assembleRelease
+      - name: Upload plugin AAR files
+        uses: actions/upload-artifact@v4
+        with:
+          name: FirebasePhoneAuth-AAR
+          path: |
+            android/firebase_auth_plugin/plugin/build/outputs/aar/plugin-debug.aar
+            android/firebase_auth_plugin/plugin/build/outputs/aar/plugin-release.aar
+          if-no-files-found: error
+          retention-days: 14

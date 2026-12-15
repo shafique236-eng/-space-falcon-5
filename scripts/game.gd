@@ -34,7 +34,13 @@ func _ready() -> void:
 	for i in range(6):
 		bots.append({"pos": Vector2(180 + (i % 3) * 110, 150 + int(i / 3) * 390), "hp": 3.0, "team": "red"})
 	queue_redraw()
-	# Android has no physical N key; connect automatically on launch.
+	# Wait for Firebase authentication before opening an authenticated socket.
+	if not AuthManager.signed_in.is_connected(_on_auth_signed_in):
+		AuthManager.signed_in.connect(_on_auth_signed_in)
+	if not AuthManager.firebase_id_token.is_empty():
+		_connect_online()
+
+func _on_auth_signed_in(_uid: String, _id_token: String) -> void:
 	_connect_online()
 
 func _input(event: InputEvent) -> void:
@@ -97,9 +103,13 @@ func _set_touch_aim(p: Vector2) -> void:
 	aim_position = p
 
 func _connect_online() -> void:
+	if AuthManager.firebase_id_token.is_empty():
+		status_text = "Sign in required before online matchmaking."
+		return
 	if network_peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING or network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		return
-	var err := network_peer.connect_to_url(SERVER_URL)
+	network_peer.handshake_headers = PackedStringArray(["Authorization: Bearer " + AuthManager.firebase_id_token])
+	var err := network_peer.connect_to_url(SERVER_URL, TLSOptions.client())
 	if err != OK:
 		status_text = "Online connection failed: " + str(err)
 	else:
