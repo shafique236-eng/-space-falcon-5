@@ -20,7 +20,7 @@
 - `scripts/firebase_auth_manager.gd` added and registered as the `AuthManager` autoload.
 - A blocking login gate is created with Google, Facebook, mobile-number and OTP controls; guest play is absent.
 - Google/Facebook Firebase REST exchange and refresh-session handling are scaffolded. Phone OTP UI and native bridge callback contract are scaffolded.
-- **Not production-ready yet:** native Android Google/Facebook and Firebase Phone Auth bridges are not included; Firebase API key is still a placeholder; Firebase Console provider setup and trusted-server token verification are not configured; no Godot/Android runtime test has passed.
+- **Current status:** Firebase Phone Auth native Android bridge is implemented. Google/Facebook native Android OAuth bridges are still not implemented; the buttons remain scaffolds and do not complete sign-in. Firebase Web API key remains a placeholder for the REST provider exchange. Firebase Console provider setup, OAuth credentials and physical-device acceptance tests are still required.
 - Google/Facebook buttons emit `provider_sign_in_requested`; the native bridge must call `complete_provider_sign_in(provider, id_token, access_token)` with a real SDK token. Phone OTP buttons emit the two phone signals; the native Firebase Phone Auth bridge must perform SMS sending and verification, then call the documented callbacks.
 
 ## Firebase Console setup still required
@@ -42,3 +42,7 @@
 - No guest route can enter gameplay; phone OTP is an allowed authenticated route.
 - Backend rejects unauthenticated and forged requests.
 - Test on a physical Android device and a clean reinstall before release.
+
+## Multiplayer identity
+
+The Godot client sends its current Firebase ID token in the WebSocket Authorization header. The Node service verifies it with Firebase Admin before adding the connection to matchmaking. Configure `FIREBASE_SERVICE_ACCOUNT_JSON` in the hosting provider's secret settings; without it, matchmaking intentionally fails closed. The test-only bypass is restricted to `NODE_ENV=test`.
