@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "682855075226",
+    "project_id": "space-falcon-5",
+    "storage_bucket": "space-falcon-5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:682855075226:android:179856d401754f5360be23",
+        "android_client_info": {
+          "package_name": "com.spacefalcon5.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHnyj-fKmb-PwhByP3xW7IjRflsIQYzmM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
