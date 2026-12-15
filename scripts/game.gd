@@ -34,6 +34,8 @@ func _ready() -> void:
 	for i in range(6):
 		bots.append({"pos": Vector2(180 + (i % 3) * 110, 150 + int(i / 3) * 390), "hp": 3.0, "team": "red"})
 	queue_redraw()
+	# Android has no physical N key; connect automatically on launch.
+	_connect_online()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_N:
@@ -46,6 +48,10 @@ func _input(event: InputEvent) -> void:
 func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 	var p := event.position
 	if event.pressed:
+		# Tap the lower-left status strip to reconnect if the socket drops.
+		if p.y > 660.0 and p.x < 620.0:
+			_connect_online()
+			return
 		if p.x < 420.0 and p.y > 350.0 and touch_move_id == -1:
 			touch_move_id = event.index
 			touch_move_origin = Vector2(120.0, 590.0)
