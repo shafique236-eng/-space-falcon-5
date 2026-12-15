@@ -26,6 +26,13 @@ func _build_ui() -> void:
 	layer.layer = 110
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
+	var toggle_button := Button.new()
+	toggle_button.text = "ADMIN"
+	toggle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	toggle_button.position = Vector2(-112, 18)
+	toggle_button.size = Vector2(92, 42)
+	toggle_button.pressed.connect(func(): panel.visible = not panel.visible)
+	layer.add_child(toggle_button)
 	panel = PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.position = Vector2(-250, -210)
