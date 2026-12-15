@@ -97,6 +97,9 @@ func _set_touch_aim(p: Vector2) -> void:
 	aim_position = p
 
 func _connect_online() -> void:
+	if AuthManager.firebase_id_token.is_empty():
+		status_text = "Sign in required before online matchmaking."
+		return
 	if network_peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING or network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		return
 	var auth_headers := PackedStringArray(["Authorization: Bearer " + AuthManager.firebase_id_token])\n\tvar err := network_peer.connect_to_url(SERVER_URL, TLSOptions.client(), PackedStringArray(), auth_headers)
