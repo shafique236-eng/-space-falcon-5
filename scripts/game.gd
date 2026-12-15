@@ -14,6 +14,7 @@ var hero_index := 0
 var special_cooldown := 0.0
 var fire_cooldown := 0.0
 var fire_pressed := false
+var ability_pressed := false
 var player_health := 100
 var network_send_timer := 0.0
 var network_peer := WebSocketPeer.new()
@@ -61,9 +62,10 @@ func _process(delta: float) -> void:
 		fire_cooldown = 0.22
 	if Input.is_action_just_pressed("ui_accept") and not network_connected:
 		_fire()
-	if Input.is_key_pressed(KEY_Q) and special_cooldown <= 0.0:
+	ability_pressed = Input.is_key_pressed(KEY_Q)
+	if ability_pressed and not network_connected and special_cooldown <= 0.0:
 		_use_special()
-		special_cooldown = 4.0
+		special_cooldown = 5.0
 	if Input.is_key_pressed(KEY_1): hero_index = 0
 	if Input.is_key_pressed(KEY_2): hero_index = 1
 	if Input.is_key_pressed(KEY_3): hero_index = 2
@@ -112,6 +114,11 @@ func _update_network(delta: float) -> void:
 							remote_players[remote_id] = item
 				"player_left":
 					remote_players.erase(str(message.get("playerId", "")))
+				"ability_used":
+					status_text = str(message.get("hero", "HERO")) + " ability activated"
+				"healed":
+					player_health = int(message.get("health", player_health))
+					status_text = "Healed! Health: " + str(player_health)
 				"hit_taken":
 					player_health = int(message.get("health", player_health))
 					status_text = "Hit! Health: " + str(player_health)
@@ -129,6 +136,7 @@ func _update_network(delta: float) -> void:
 					"move_y": direction_y(),
 					"hero": HEROES[hero_index],
 					"fire": fire_pressed,
+					"ability": ability_pressed,
 					"aim_x": aim_position.x,
 					"aim_y": aim_position.y
 				}
