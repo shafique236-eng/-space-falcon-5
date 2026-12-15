@@ -33,6 +33,21 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
+    fun restoreSession() {
+        val auth = firebaseAuth()
+        val user = auth?.currentUser
+        if (user == null) {
+            emitSignal("phone_auth_failed", "No saved Firebase phone session was found.")
+            return
+        }
+        user.getIdToken(true).addOnSuccessListener { tokenResult ->
+            emitSignal("phone_auth_success", user.uid, tokenResult.token ?: "", "")
+        }.addOnFailureListener { error ->
+            emitSignal("phone_auth_failed", error.localizedMessage ?: "Could not restore Firebase session.")
+        }
+    }
+
+    @UsedByGodot
     fun sendPhoneOtp(phoneNumber: String) {
         val activity = getActivity()
         val auth = firebaseAuth()
