@@ -1,0 +1,8 @@
+.godot/
+.import/
+.export/
+.export_presets.cfg
+*.tmp
+node_modules/
+.env
+.DS_Store
