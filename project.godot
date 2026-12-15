@@ -14,6 +14,7 @@ config/features=PackedStringArray("4.2", "GL Compatibility")
 [autoload]
 AuthManager="*res://scripts/firebase_auth_manager.gd"
 UpdateManager="*res://scripts/update_manager.gd"
+AdminNotificationPanel="*res://scripts/admin_notification_panel.gd"
 
 [display]
 window/handheld/orientation=1
