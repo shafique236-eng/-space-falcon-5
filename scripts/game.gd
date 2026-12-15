@@ -276,20 +276,45 @@ func _draw() -> void:
 	for remote_id in remote_players:
 		var remote = remote_players[remote_id]
 		var remote_pos := Vector2(float(remote.get("x", 0.0)), float(remote.get("y", 0.0)))
-		draw_circle(remote_pos, 22.0, Color("#91a9ff"))
-		draw_arc(remote_pos, 28.0, 0, TAU, 40, Color("#9daeff"), 3.0)
-		draw_string(ThemeDB.fallback_font, remote_pos + Vector2(-20, -34), str(remote_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+		_draw_hero(remote_pos, 0.0, "ALLY", Color("#91a9ff"))
+		draw_string(ThemeDB.fallback_font, remote_pos + Vector2(-20, -42), str(remote_id), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for shot in shots:
 		draw_circle(shot.pos, 6.0, Color("#7be7ff"))
 	for bullet in remote_projectiles:
 		draw_circle(Vector2(float(bullet.get("x", 0.0)), float(bullet.get("y", 0.0))), 7.0, Color("#ffdf79"))
 	draw_line(player_position, aim_position, Color("#4e829f"), 1.0)
-	draw_circle(player_position, 24.0, Color("#b8d7ed"))
-	draw_arc(player_position, 30.0, 0, TAU, 48, Color("#4ac8ff"), 4.0)
-	draw_string(ThemeDB.fallback_font, player_position + Vector2(-30, -36), HEROES[hero_index], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+	var hero_colors := [Color("#35c9ff"), Color("#d5a64a"), Color("#a77bff"), Color("#65e0b0")]
+	_draw_hero(player_position, (aim_position - player_position).angle(), HEROES[hero_index], hero_colors[hero_index])
 	draw_rect(Rect2(18, 680, 1244, 28), Color("#10283c"))
 	draw_string(ThemeDB.fallback_font, Vector2(30, 700), "HP: " + str(player_health) + "  |  " + status_text, HORIZONTAL_ALIGNMENT_LEFT, 1210, 14, Color("#c9dcec"))
 	_draw_touch_controls()
+
+func _draw_hero(pos: Vector2, facing: float, hero_name: String, armor_color: Color) -> void:
+	# Readable top-down sci-fi hero, facing the current aim direction.
+	draw_set_transform(pos, facing, Vector2.ONE)
+	var dark := Color("#14283d")
+	var edge := Color("#d8f5ff")
+	var visor := Color("#74edff")
+	draw_circle(Vector2(0, 3), 27.0, Color(0.0, 0.0, 0.0, 0.32))
+	draw_rect(Rect2(-19, -9, 11, 22), Color("#263d55"))
+	draw_rect(Rect2(-19, -9, 5, 22), armor_color)
+	draw_polygon(PackedVector2Array([Vector2(-15, -12), Vector2(-5, -10), Vector2(-7, 17), Vector2(-17, 17)]), PackedColorArray([dark]))
+	draw_polygon(PackedVector2Array([Vector2(5, -10), Vector2(15, -12), Vector2(17, 17), Vector2(7, 17)]), PackedColorArray([dark]))
+	draw_polygon(PackedVector2Array([Vector2(-13, -17), Vector2(9, -17), Vector2(16, -5), Vector2(12, 14), Vector2(-12, 14), Vector2(-16, -5)]), PackedColorArray([armor_color]))
+	draw_polyline(PackedVector2Array([Vector2(-13, -17), Vector2(9, -17), Vector2(16, -5), Vector2(12, 14), Vector2(-12, 14), Vector2(-16, -5), Vector2(-13, -17)]), edge, 2.0)
+	draw_circle(Vector2(-17, -9), 6.0, armor_color)
+	draw_circle(Vector2(17, -9), 6.0, armor_color)
+	draw_circle(Vector2(-17, -9), 3.0, edge)
+	draw_circle(Vector2(17, -9), 3.0, edge)
+	draw_circle(Vector2(0, -20), 13.0, dark)
+	draw_arc(Vector2(0, -20), 13.0, 0.0, TAU, 32, edge, 2.0)
+	draw_rect(Rect2(4, -25, 9, 9), visor)
+	draw_line(Vector2(5, -20), Vector2(12, -20), Color.WHITE, 2.0)
+	draw_circle(Vector2(-2, -2), 4.0, Color("#fff0a6"))
+	draw_circle(Vector2(-2, -2), 2.0, visor)
+	draw_line(Vector2(0, 12), Vector2(0, 20), armor_color.lightened(0.35), 3.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_string(ThemeDB.fallback_font, pos + Vector2(-34, -42), hero_name, HORIZONTAL_ALIGNMENT_CENTER, 68, 13, Color.WHITE)
 
 func _draw_touch_controls() -> void:
 	# Landscape mobile HUD: left virtual joystick, right fire/ability buttons.
