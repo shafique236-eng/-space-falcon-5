@@ -1,0 +1,107 @@
+package com.spacefalcon5.firebaseauth
+
+import android.app.Activity
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.auth.PhoneAuthCredential
+import org.godotengine.godot.Godot
+import org.godotengine.godot.plugin.GodotPlugin
+import org.godotengine.godot.plugin.SignalInfo
+import org.godotengine.godot.plugin.UsedByGodot
+import java.util.concurrent.TimeUnit
+
+class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
+    private var verificationId: String = ""
+
+    override fun getPluginName(): String = "FirebasePhoneAuth"
+
+    override fun getPluginSignals(): Set<SignalInfo> = setOf(
+        SignalInfo("phone_otp_sent", String::class.java),
+        SignalInfo("phone_auth_success", String::class.java, String::class.java, String::class.java),
+        SignalInfo("phone_auth_failed", String::class.java),
+        SignalInfo("phone_otp_auto_verified", String::class.java)
+    )
+
+    private fun firebaseAuth(): FirebaseAuth? {
+        val activity: Activity = getActivity() ?: return null
+        if (FirebaseApp.getApps(activity).isEmpty()) {
+            FirebaseApp.initializeApp(activity) ?: return null
+        }
+        return FirebaseAuth.getInstance()
+    }
+
+    @UsedByGodot
+    fun sendPhoneOtp(phoneNumber: String) {
+        val activity = getActivity()
+        val auth = firebaseAuth()
+        if (activity == null || auth == null) {
+            emitSignal("phone_auth_failed", "Firebase is not initialized. Check google-services.json and Android Gradle setup.")
+            return
+        }
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                signInWithCredential(credential)
+                emitSignal("phone_otp_auto_verified", "Firebase automatically verified this device.")
+            }
+
+            override fun onVerificationFailed(error: Exception) {
+                emitSignal("phone_auth_failed", error.localizedMessage ?: "Phone verification failed.")
+            }
+
+            override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
+                verificationId = id
+                emitSignal("phone_otp_sent", id)
+            }
+        }
+        val options = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(phoneNumber)
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(activity)
+            .setCallbacks(callbacks)
+            .build()
+        PhoneAuthProvider.verifyPhoneNumber(options)
+    }
+
+    @UsedByGodot
+    fun verifyPhoneOtp(smsCode: String) {
+        if (verificationId.isBlank()) {
+            emitSignal("phone_auth_failed", "Request a new OTP before verifying.")
+            return
+        }
+        val auth = firebaseAuth()
+        if (auth == null) {
+            emitSignal("phone_auth_failed", "Firebase is not initialized.")
+            return
+        }
+        val credential = PhoneAuthProvider.getCredential(verificationId, smsCode)
+        signInWithCredential(credential)
+    }
+
+    private fun signInWithCredential(credential: PhoneAuthCredential) {
+        val auth = firebaseAuth()
+        if (auth == null) {
+            emitSignal("phone_auth_failed", "Firebase is not initialized.")
+            return
+        }
+        auth.signInWithCredential(credential)
+            .addOnSuccessListener { result ->
+                val user = result.user
+                if (user == null) {
+                    emitSignal("phone_auth_failed", "Firebase returned no user.")
+                    return@addOnSuccessListener
+                }
+                user.getIdToken(true).addOnSuccessListener { tokenResult ->
+                    val idToken = tokenResult.token ?: ""
+                    val refreshToken = user.refreshToken ?: ""
+                    emitSignal("phone_auth_success", user.uid, idToken, refreshToken)
+                }.addOnFailureListener { error ->
+                    emitSignal("phone_auth_failed", error.localizedMessage ?: "Could not obtain Firebase ID token.")
+                }
+            }
+            .addOnFailureListener { error ->
+                emitSignal("phone_auth_failed", error.localizedMessage ?: "OTP verification failed.")
+            }
+    }
+}
