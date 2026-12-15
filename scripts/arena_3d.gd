@@ -128,17 +128,17 @@ func _build_mobile_hud() -> void:
 		button.add_theme_font_size_override("font_size", 17)
 		controls.add_child(button)
 		if label == "◀":
-			button.button_down.connect(func(): move_input.x = -1)
-			button.button_up.connect(func(): if move_input.x < 0: move_input.x = 0)
+			button.button_down.connect(_set_move_x.bind(-1))
+			button.button_up.connect(_clear_move_x.bind(-1))
 		elif label == "▶":
-			button.button_down.connect(func(): move_input.x = 1)
-			button.button_up.connect(func(): if move_input.x > 0: move_input.x = 0)
+			button.button_down.connect(_set_move_x.bind(1))
+			button.button_up.connect(_clear_move_x.bind(1))
 		elif label == "▲":
-			button.button_down.connect(func(): move_input.y = -1)
-			button.button_up.connect(func(): if move_input.y < 0: move_input.y = 0)
+			button.button_down.connect(_set_move_y.bind(-1))
+			button.button_up.connect(_clear_move_y.bind(-1))
 		elif label == "▼":
-			button.button_down.connect(func(): move_input.y = 1)
-			button.button_up.connect(func(): if move_input.y > 0: move_input.y = 0)
+			button.button_down.connect(_set_move_y.bind(1))
+			button.button_up.connect(_clear_move_y.bind(1))
 		elif label == "ATTACK":
 			button.pressed.connect(func(): attack_requested = true)
 		else:
@@ -245,7 +245,7 @@ func _spawn_projectile() -> void:
 	var tween := create_tween()
 	tween.tween_property(orb, "global_position", destination, 0.38)
 	tween.parallel().tween_property(orb, "scale", Vector3.ONE * 1.3, 0.38)
-	tween.tween_callback(func(): if is_instance_valid(orb): orb.queue_free())
+	tween.tween_callback(_free_if_valid.bind(orb))
 
 func _spawn_ring() -> void:
 	var ring := MeshInstance3D.new()
@@ -259,7 +259,7 @@ func _spawn_ring() -> void:
 	var tween := create_tween()
 	tween.tween_property(ring, "scale", Vector3.ONE * 12.0, 0.55)
 	tween.parallel().tween_property(ring, "position:y", 1.4, 0.55)
-	tween.tween_callback(func(): if is_instance_valid(ring): ring.queue_free())
+	tween.tween_callback(_free_if_valid.bind(ring))
 
 func _spawn_nova() -> void:
 	_spawn_burst(player.global_position + Vector3(0, 1.5, 0), Color(0.35, 0.7, 1.0), 5.5)
@@ -267,14 +267,14 @@ func _spawn_nova() -> void:
 	var tween := create_tween()
 	tween.tween_property(flash, "scale", Vector3.ONE * 11.0, 0.5)
 	tween.parallel().tween_property(flash, "transparency", 1.0, 0.5)
-	tween.tween_callback(func(): if is_instance_valid(flash): flash.queue_free())
+	tween.tween_callback(_free_if_valid.bind(flash))
 
 func _spawn_burst(at: Vector3, tint: Color, size: float) -> void:
 	var burst := _add_sphere(self, at, Vector3.ONE * 0.15, tint)
 	var tween := create_tween()
 	tween.tween_property(burst, "scale", Vector3.ONE * size, 0.32)
 	tween.parallel().tween_property(burst, "transparency", 1.0, 0.32)
-	tween.tween_callback(func(): if is_instance_valid(burst): burst.queue_free())
+	tween.tween_callback(_free_if_valid.bind(burst))
 
 func _add_box(at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -318,3 +318,21 @@ func _mat(tint: Color) -> StandardMaterial3D:
 	material.emission_enabled = tint.get_luminance() > 0.55
 	material.emission = tint * 0.35 if material.emission_enabled else Color.BLACK
 	return material
+
+func _set_move_x(value: float) -> void:
+	move_input.x = value
+
+func _clear_move_x(value: float) -> void:
+	if is_equal_approx(move_input.x, value):
+		move_input.x = 0.0
+
+func _set_move_y(value: float) -> void:
+	move_input.y = value
+
+func _clear_move_y(value: float) -> void:
+	if is_equal_approx(move_input.y, value):
+		move_input.y = 0.0
+
+func _free_if_valid(node: Node) -> void:
+	if is_instance_valid(node):
+		node.queue_free()
