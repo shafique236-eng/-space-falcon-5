@@ -6,6 +6,7 @@ on:
       - "project.godot"
       - "scenes/**"
       - "scripts/**"
+      - "data/**"
       - ".github/workflows/godot-validation.yml"
   pull_request:
     paths:
