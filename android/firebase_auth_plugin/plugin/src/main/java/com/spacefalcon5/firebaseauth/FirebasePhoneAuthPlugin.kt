@@ -2,6 +2,7 @@ package com.spacefalcon5.firebaseauth
 
 import android.app.Activity
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthOptions
@@ -69,7 +70,7 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
                 emitSignal("phone_otp_auto_verified", "Firebase automatically verified this device.")
             }
 
-            override fun onVerificationFailed(error: Exception) {
+            override fun onVerificationFailed(error: FirebaseException) {
                 emitSignal("phone_auth_failed", error.localizedMessage ?: "Phone verification failed.")
             }
 
