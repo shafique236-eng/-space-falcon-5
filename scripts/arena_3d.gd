@@ -97,7 +97,8 @@ func _build_player() -> void:
 	player.name = "FalconHero3D"
 	player.position = Vector3(0, 0, 5)
 	add_child(player)
-	_build_humanoid(player, HERO_COLOR, false)
+	_build_hero_model(player, selected_hero_name, _hero_role(selected_hero_name))
+
 
 func _build_enemies() -> void:
 	for i in range(5):
@@ -107,6 +108,120 @@ func _build_enemies() -> void:
 		add_child(enemy)
 		_build_humanoid(enemy, ENEMY_COLOR, true)
 		enemies.append(enemy)
+
+
+# Space Falcon 5 original procedural 3D hero armor set.
+# This creates detailed real-time 3D meshes; it is not physical 5D or a scanned/rigged AAA asset.
+func _hero_role(hero_name: String) -> String:
+	for hero in hero_roster:
+		if String(hero.get("name", "")) == hero_name:
+			return String(hero.get("role", "Fighter"))
+	return "Fighter"
+
+func _hero_color(hero_name: String) -> Color:
+	var palette := {
+		"Vanguard": Color(0.12, 0.62, 0.95), "Astra": Color(0.55, 0.32, 1.0),
+		"Bulwark": Color(0.24, 0.42, 0.62), "Wraith": Color(0.24, 0.16, 0.38),
+		"Pyra": Color(0.95, 0.24, 0.07), "Frostbyte": Color(0.25, 0.82, 1.0),
+		"Volt": Color(0.95, 0.78, 0.12), "Terra": Color(0.36, 0.52, 0.25),
+		"Nova": Color(0.95, 0.48, 0.12), "Rift": Color(0.42, 0.18, 0.72),
+		"Solara": Color(1.0, 0.72, 0.22), "Drakon": Color(0.55, 0.16, 0.12),
+		"Echo": Color(0.15, 0.82, 0.72), "Aegis": Color(0.48, 0.68, 0.82),
+		"Venom": Color(0.28, 0.72, 0.22), "Zephyr": Color(0.48, 0.82, 0.9),
+		"Titan": Color(0.48, 0.42, 0.34), "Lumen": Color(0.9, 0.88, 0.58),
+		"Cipher": Color(0.35, 0.28, 0.82), "Onyx": Color(0.12, 0.13, 0.2)
+	}
+	return palette.get(hero_name, HERO_COLOR)
+
+func _build_hero_model(root: Node3D, hero_name: String, role: String) -> void:
+	var tint := _hero_color(hero_name)
+	var dark := tint.darkened(0.48)
+	var glow := tint.lightened(0.62)
+	# Layered undersuit, chest plate, reactor core, helmet and visor.
+	_hero_capsule(root, Vector3(0, 1.12, 0), Vector3(0.46, 0.78, 0.32), dark)
+	_hero_box(root, Vector3(0, 1.58, -0.015), Vector3(0.94, 0.68, 0.42), tint)
+	_hero_box(root, Vector3(0, 1.57, -0.245), Vector3(0.48, 0.42, 0.075), tint.lightened(0.24))
+	_hero_sphere(root, Vector3(0, 1.58, -0.30), Vector3(0.17, 0.17, 0.08), glow, true)
+	_hero_capsule(root, Vector3(0, 2.02, 0), Vector3(0.18, 0.24, 0.18), dark)
+	_hero_sphere(root, Vector3(0, 2.28, 0), Vector3(0.34, 0.40, 0.31), tint.darkened(0.12))
+	_hero_box(root, Vector3(0, 2.30, -0.275), Vector3(0.43, 0.13, 0.075), glow)
+	_hero_box(root, Vector3(0, 2.53, 0), Vector3(0.40, 0.10, 0.35), dark)
+	# Shoulder armor, gauntlets, knee plates and boots.
+	for side in [-1.0, 1.0]:
+		_hero_sphere(root, Vector3(side * 0.55, 1.78, 0), Vector3(0.34, 0.30, 0.34), tint.lightened(0.12))
+		_hero_capsule(root, Vector3(side * 0.67, 1.42, 0), Vector3(0.18, 0.52, 0.19), dark)
+		_hero_box(root, Vector3(side * 0.68, 1.20, -0.035), Vector3(0.25, 0.22, 0.25), tint)
+		_hero_capsule(root, Vector3(side * 0.23, 0.62, 0), Vector3(0.20, 0.68, 0.22), dark)
+		_hero_box(root, Vector3(side * 0.23, 0.18, -0.09), Vector3(0.29, 0.22, 0.44), tint)
+		_hero_box(root, Vector3(side * 0.23, 0.89, -0.13), Vector3(0.24, 0.22, 0.27), tint.lightened(0.18))
+	# Role-based silhouettes: heavy tanks, agile assassins, arcane mages and healers.
+	match role:
+		"Tank":
+			for side in [-1.0, 1.0]:
+				_hero_box(root, Vector3(side * 0.78, 1.78, 0), Vector3(0.34, 0.48, 0.48), tint.lightened(0.18))
+			_hero_box(root, Vector3(0, 2.78, 0.05), Vector3(0.20, 0.42, 0.18), glow)
+			_hero_box(root, Vector3(0, 1.42, 0.30), Vector3(0.82, 0.72, 0.12), dark)
+		"Assassin":
+			_hero_box(root, Vector3(0, 2.62, 0.08), Vector3(0.18, 0.46, 0.20), tint)
+			_hero_box(root, Vector3(-0.82, 1.82, 0.12), Vector3(0.12, 0.62, 0.12), glow, Vector3(0, 0, -0.5))
+			_hero_box(root, Vector3(0.82, 1.82, 0.12), Vector3(0.12, 0.62, 0.12), glow, Vector3(0, 0, 0.5))
+		"Mage":
+			_hero_sphere(root, Vector3(0, 2.82, 0), Vector3(0.22, 0.22, 0.22), glow, true)
+			_hero_box(root, Vector3(0, 0.98, 0.24), Vector3(0.72, 0.12, 0.12), glow)
+		"Support":
+			_hero_box(root, Vector3(0, 2.70, 0.05), Vector3(0.12, 0.32, 0.12), glow)
+			_hero_sphere(root, Vector3(0, 2.88, 0.05), Vector3(0.25, 0.25, 0.25), glow, true)
+		_:
+			_hero_box(root, Vector3(0, 2.67, 0.02), Vector3(0.16, 0.28, 0.16), glow)
+	# Back fins, signature energy weapon and glowing armor seams.
+	_hero_box(root, Vector3(-0.38, 1.78, 0.34), Vector3(0.22, 0.82, 0.12), dark, Vector3(0, 0, -0.28))
+	_hero_box(root, Vector3(0.38, 1.78, 0.34), Vector3(0.22, 0.82, 0.12), dark, Vector3(0, 0, 0.28))
+	_hero_box(root, Vector3(0.78, 1.22, -0.10), Vector3(0.10, 0.78, 0.10), glow, Vector3(0, 0, -0.18))
+	_hero_sphere(root, Vector3(0.78, 1.66, -0.10), Vector3(0.19, 0.19, 0.19), tint, true)
+	for y in [1.35, 1.72, 2.12]:
+		_hero_box(root, Vector3(0, y, -0.31), Vector3(0.54, 0.035, 0.025), glow)
+
+func _hero_box(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color, rotation: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	node.mesh = mesh
+	node.position = at
+	node.rotation = rotation
+	node.material_override = _hero_material(tint)
+	parent.add_child(node)
+	return node
+
+func _hero_sphere(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color, emissive: bool = false) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	node.mesh = mesh
+	node.position = at
+	node.scale = dimensions
+	node.material_override = _hero_material(tint, emissive)
+	parent.add_child(node)
+	return node
+
+func _hero_capsule(parent: Node3D, at: Vector3, dimensions: Vector3, tint: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	node.mesh = mesh
+	node.position = at
+	node.scale = dimensions
+	node.material_override = _hero_material(tint)
+	parent.add_child(node)
+	return node
+
+func _hero_material(tint: Color, emissive: bool = false) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.metallic = 0.72
+	material.roughness = 0.24
+	if emissive:
+		material.emission_enabled = true
+		material.emission = tint
+	return material
+
 
 func _build_humanoid(root: Node3D, tint: Color, monster: bool) -> void:
 	var body := _add_sphere(root, Vector3(0, 1.25, 0), Vector3(0.52, 0.72, 0.34), tint)
