@@ -94,7 +94,8 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
                 }
                 user.getIdToken(true).addOnSuccessListener { tokenResult ->
                     val idToken = tokenResult.token ?: ""
-                    val refreshToken = user.refreshToken ?: ""
+                    // Firebase SDK manages refresh tokens internally; it does not expose the raw token on FirebaseUser.
+                    val refreshToken = ""
                     emitSignal("phone_auth_success", user.uid, idToken, refreshToken)
                 }.addOnFailureListener { error ->
                     emitSignal("phone_auth_failed", error.localizedMessage ?: "Could not obtain Firebase ID token.")
