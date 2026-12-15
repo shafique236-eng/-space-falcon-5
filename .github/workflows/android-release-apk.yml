@@ -63,7 +63,7 @@ jobs:
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
           [resource]
-          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
@@ -81,19 +81,28 @@ jobs:
       - name: Prepare release signing
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           mkdir -p "$HOME/.android" build
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/spacefalcon5-release.jks"
           chmod 600 "$HOME/.android/spacefalcon5-release.jks"
-          cat >> export_presets.cfg <<EOF
-
-          keystore/release="$HOME/.android/spacefalcon5-release.jks"
-          keystore/release_user="$RELEASE_KEY_ALIAS"
-          keystore/release_password="$RELEASE_KEY_PASSWORD"
-          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          path = Path("export_presets.cfg")
+          data = path.read_text()
+          marker = 'keystore/debug_password="android"'
+          if data.count(marker) != 1:
+              raise SystemExit("Could not uniquely locate Android preset signing settings")
+          signing = (
+              marker + '\n'
+              + 'keystore/release="' + str(Path.home() / ".android/spacefalcon5-release.jks") + '"\n'
+              + 'keystore/release_user="' + os.environ["RELEASE_KEY_ALIAS"] + '"\n'
+              + 'keystore/release_password="' + os.environ["RELEASE_KEY_PASSWORD"] + '"'
+          )
+          path.write_text(data.replace(marker, signing, 1))
+          PY
 
       - name: Enable Firebase Android export plugin
         run: |
