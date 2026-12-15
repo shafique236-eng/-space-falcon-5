@@ -109,3 +109,47 @@ test("invalid player input is rejected", async () => {
   assert.equal(JSON.parse(raw.toString()).message, "Invalid player input");
   clients.forEach((socket) => socket.close());
 });
+
+test("server owns player movement and broadcasts authoritative state", async () => {
+  const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
+  const matchMessages = clients.map((socket) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for match_found")), 10000);
+    socket.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "match_found") { clearTimeout(timeout); resolve(message); }
+    });
+    socket.on("error", reject);
+  }));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  const matches = await Promise.all(matchMessages);
+  const first = matches[0];
+  const socket = clients[0];
+  const initialState = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for initial state")), 5000);
+    socket.on("message", (raw) => {
+      const msg = JSON.parse(raw.toString());
+      if (msg.type === "state") {
+        const player = msg.players.find((p) => p.playerId === first.playerId);
+        if (player) { clearTimeout(timeout); resolve(player); }
+      }
+    });
+  });
+  const initial = await initialState;
+  socket.send(JSON.stringify({ type: "input", payload: {
+    move_x: 1, move_y: 0, aim_x: 900, aim_y: 360, hero: "FALCON"
+  }}));
+  const movedState = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for movement state")), 5000);
+    socket.on("message", (raw) => {
+      const msg = JSON.parse(raw.toString());
+      if (msg.type === "state") {
+        const player = msg.players.find((p) => p.playerId === first.playerId);
+        if (player && player.x > initial.x) { clearTimeout(timeout); resolve(player); }
+      }
+    });
+  });
+  const moved = await movedState;
+  assert.ok(moved.x > initial.x, "server should advance player position from input");
+  assert.ok(moved.x <= 1245 && moved.y >= 80 && moved.y <= 685);
+  clients.forEach((client) => client.close());
+});
