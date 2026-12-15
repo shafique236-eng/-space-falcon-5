@@ -29,6 +29,7 @@ var hero_visual_root: Node3D
 func _ready() -> void:
 	_load_hero_roster()
 	_build_world()
+	FiveDBattlefield.apply(self)
 	_build_player()
 	_build_enemies()
 	_build_camera()
