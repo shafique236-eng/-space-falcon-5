@@ -209,7 +209,7 @@ func _update_minions(delta: float) -> void:
 					m.pos.x -= dir * 48.0 * delta
 					m.cool -= delta
 					if m.cool <= 0:
-					tower.hp -= 8
+						tower.hp -= 8
 						m.cool = 1.0
 					break
 	minions = minions.filter(func(m): return m.hp > 0 and m.pos.x > 30 and m.pos.x < 1250)
