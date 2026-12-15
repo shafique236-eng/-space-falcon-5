@@ -1,7 +1,6 @@
 extends Node2D
 
 const HEROES := ["FALCON", "TITAN", "NOVA", "PHANTOM"]
-const PLAYER_SPEED := 300.0
 const SHOT_SPEED := 620.0
 const SERVER_URL := "wss://space-falcon-5-network-prototype.onrender.com/ws"
 
@@ -46,9 +45,10 @@ func _process(delta: float) -> void:
 	)
 	if direction.length() > 1.0:
 		direction = direction.normalized()
-	player_position += direction * PLAYER_SPEED * delta
-	player_position.x = clampf(player_position.x, 35.0, 1245.0)
-	player_position.y = clampf(player_position.y, 80.0, 685.0)
+	if not network_connected:
+		player_position += direction * 300.0 * delta
+		player_position.x = clampf(player_position.x, 35.0, 1245.0)
+		player_position.y = clampf(player_position.y, 80.0, 685.0)
 	aim_position = get_global_mouse_position()
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	special_cooldown = maxf(0.0, special_cooldown - delta)
@@ -89,28 +89,43 @@ func _update_network(delta: float) -> void:
 					match_id = str(message.get("matchId", ""))
 					team_name = str(message.get("team", ""))
 					status_text = "Match " + match_id + " | " + team_name.to_upper() + " team | " + player_id
-				"player_input":
-					var remote_id := str(message.get("playerId", ""))
-					var payload = message.get("payload", {})
-					if typeof(payload) == TYPE_DICTIONARY and remote_id != "":
-						remote_players[remote_id] = payload
+				"state":
+					for item in message.get("players", []):
+						if typeof(item) != TYPE_DICTIONARY:
+							continue
+						var remote_id := str(item.get("playerId", ""))
+						var pos := Vector2(float(item.get("x", 0.0)), float(item.get("y", 0.0)))
+						if remote_id == player_id:
+							player_position = pos
+						elif remote_id != "":
+							remote_players[remote_id] = item
 				"player_left":
 					remote_players.erase(str(message.get("playerId", "")))
-		elif state == WebSocketPeer.STATE_CLOSED and network_connected:
-			network_connected = false
-			status_text = "Online connection closed. Press N to reconnect."
+				"error":
+					status_text = "Server: " + str(message.get("message", "Error"))
 		if state == WebSocketPeer.STATE_OPEN and not match_id.is_empty():
 			network_send_timer -= delta
 			if network_send_timer <= 0.0:
 				var payload := {
-					"x": player_position.x,
-					"y": player_position.y,
+					"move_x": direction_x(),
+					"move_y": direction_y(),
 					"hero": HEROES[hero_index],
 					"aim_x": aim_position.x,
 					"aim_y": aim_position.y
 				}
 				network_peer.send_text(JSON.stringify({"type": "input", "payload": payload}))
-				network_send_timer = 0.1
+				network_send_timer = 0.05
+	elif state == WebSocketPeer.STATE_CLOSED and network_connected:
+		network_connected = false
+		match_id = ""
+		remote_players.clear()
+		status_text = "Online connection closed. Press N to reconnect."
+
+func direction_x() -> float:
+	return Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left")
+
+func direction_y() -> float:
+	return Input.get_action_strength("ui_down") - Input.get_action_strength("ui_up")
 
 func _fire() -> void:
 	var aim := (aim_position - player_position).normalized()
@@ -120,7 +135,8 @@ func _fire() -> void:
 func _use_special() -> void:
 	match hero_index:
 		0:
-			player_position += (aim_position - player_position).normalized() * 150.0
+			if not network_connected:
+				player_position += (aim_position - player_position).normalized() * 150.0
 			status_text = "FALCON: Mobility burst!"
 		1:
 			for bot in bots:
@@ -130,7 +146,8 @@ func _use_special() -> void:
 		2:
 			status_text = "NOVA: Support pulse activated!"
 		3:
-			player_position += (aim_position - player_position).normalized() * 100.0
+			if not network_connected:
+				player_position += (aim_position - player_position).normalized() * 100.0
 			status_text = "PHANTOM: Blink activated!"
 
 func _update_shots(delta: float) -> void:
@@ -160,7 +177,7 @@ func _draw() -> void:
 	for y in range(70, 720, 64):
 		draw_line(Vector2(0, y), Vector2(1280, y), Color("#142b40"), 1.0)
 	draw_rect(Rect2(18, 18, 1244, 46), Color("#10283c"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  ONLINE 5v5 MATCHMAKING PROTOTYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  SERVER-AUTHORITATIVE MOVEMENT PROTOTYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
 	for bot in bots:
 		if bot.hp > 0:
 			draw_circle(bot.pos, 20.0, Color("#b84a5b"))
