@@ -102,7 +102,8 @@ func _connect_online() -> void:
 		return
 	if network_peer.get_ready_state() == WebSocketPeer.STATE_CONNECTING or network_peer.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		return
-	var auth_headers := PackedStringArray(["Authorization: Bearer " + AuthManager.firebase_id_token])\n\tvar err := network_peer.connect_to_url(SERVER_URL, TLSOptions.client(), PackedStringArray(), auth_headers)
+	var auth_headers := PackedStringArray(["Authorization: Bearer " + AuthManager.firebase_id_token])
+	var err := network_peer.connect_to_url(SERVER_URL, TLSOptions.client(), PackedStringArray(), auth_headers)
 	if err != OK:
 		status_text = "Online connection failed: " + str(err)
 	else:
