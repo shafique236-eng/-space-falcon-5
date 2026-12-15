@@ -40,7 +40,7 @@ func _ready() -> void:
 	get_tree().paused = true
 	_build_login_gate()
 	_connect_native_phone_auth()
- 	if _load_saved_session() and not refresh_token.is_empty():
+	if _load_saved_session() and not refresh_token.is_empty():
 		_refresh_session()
 	elif firebase_phone_auth != null:
 		_set_status("Restoring secure Firebase session...")
