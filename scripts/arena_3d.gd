@@ -1,4 +1,6 @@
 extends Node3D
+
+const FiveDBattlefield = preload("res://scripts/five_d_battlefield.gd")
 # Space Falcon 5 — first true-3D gameplay slice.
 # Procedural placeholder models/effects are original geometry; replace with authored rigged assets in later art passes.
 
