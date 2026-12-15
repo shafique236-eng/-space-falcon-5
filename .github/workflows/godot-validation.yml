@@ -27,6 +27,18 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import project and parse scripts
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-import.log; then
+            exit 1
+          fi
       - name: Launch main scene headlessly
-        run: timeout 15s godot --headless --path . --quit-after 5
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 15s godot --headless --path . --quit-after 5 2>&1 | tee /tmp/godot-run.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-run.log; then
+            exit 1
+          fi
