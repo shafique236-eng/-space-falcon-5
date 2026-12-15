@@ -38,7 +38,7 @@ jobs:
       - name: Install Android platform and build tools
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
       - name: Create build directory
         run: mkdir -p build
       - name: Import project
