@@ -93,10 +93,8 @@ static func _add_ambient_particles(arena: Node3D) -> void:
 		var draw_mesh := SphereMesh.new()
 		draw_mesh.radius = 0.045
 		draw_mesh.height = 0.09
-		var draw := MeshInstance3D.new()
-		draw.mesh = draw_mesh
-		draw.material_override = _material(Color(0.35, 0.8, 1.0), Color(0.35, 0.8, 1.0))
-		particles.draw_pass_1 = draw
+		draw_mesh.material = _material(Color(0.35, 0.8, 1.0), Color(0.35, 0.8, 1.0))
+		particles.draw_pass_1 = draw_mesh
 		particles.emitting = true
 		arena.add_child(particles)
 
