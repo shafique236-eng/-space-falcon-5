@@ -9,9 +9,16 @@ const HEROES = new Set(["FALCON", "TITAN", "NOVA", "PHANTOM"]);
 const ARENA = { minX: 35, maxX: 1245, minY: 80, maxY: 685 };
 const PLAYER_SPEED = 220;
 const TICK_MS = 50;
+const BULLET_SPEED = 900;
+const BULLET_DAMAGE = 25;
+const BULLET_RADIUS = 22;
+const BULLET_LIFETIME = 1.3;
+const FIRE_COOLDOWN_MS = 300;
+const RESPAWN_MS = 3000;
 const waiting = [];
 const matches = new Map();
 let nextMatchId = 1;
+let nextBulletId = 1;
 
 const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") {
@@ -38,7 +45,8 @@ function validInput(payload) {
     Math.abs(payload.move_x) <= 1 && Math.abs(payload.move_y) <= 1 &&
     Number.isFinite(payload.aim_x) && Number.isFinite(payload.aim_y) &&
     Math.abs(payload.aim_x) <= 5000 && Math.abs(payload.aim_y) <= 5000 &&
-    HEROES.has(payload.hero);
+    HEROES.has(payload.hero) &&
+    (payload.fire === undefined || typeof payload.fire === "boolean");
 }
 
 function snapshot(match) {
@@ -52,7 +60,13 @@ function snapshot(match) {
       y: Math.round(p.y * 100) / 100,
       aim_x: p.aim_x,
       aim_y: p.aim_y,
-      hero: p.hero
+      hero: p.hero,
+      health: p.health,
+      alive: p.health > 0
+    })),
+    projectiles: match.projectiles.map((b) => ({
+      id: b.id, ownerId: b.ownerId, team: b.team,
+      x: Math.round(b.x * 100) / 100, y: Math.round(b.y * 100) / 100
     }))
   };
 }
@@ -65,7 +79,7 @@ function joinMatch() {
       return;
     }
     const matchId = String(nextMatchId++);
-    const match = { players: new Map() };
+    const match = { players: new Map(), projectiles: [] };
     matches.set(matchId, match);
     sockets.forEach((socket, index) => {
       socket.matchId = matchId;
@@ -75,7 +89,7 @@ function joinMatch() {
         socket, team, x: index < 5 ? 180 : 1100,
         y: 140 + (index % 5) * 110,
         moveX: 0, moveY: 0, aim_x: 640, aim_y: 360,
-        hero: "FALCON"
+        hero: "FALCON", health: 100, lastFireAt: 0, respawnAt: 0
       });
       send(socket, {
         type: "match_found", matchId, playerId: socket.playerId,
@@ -98,10 +112,74 @@ function leave(socket) {
   if (!socket.matchId || !matches.has(socket.matchId)) return;
   const match = matches.get(socket.matchId);
   match.players.delete(socket.playerId);
+  match.projectiles = match.projectiles.filter((b) => b.ownerId !== socket.playerId);
   for (const player of match.players.values()) {
     send(player.socket, { type: "player_left", playerId: socket.playerId });
   }
   if (match.players.size === 0) matches.delete(socket.matchId);
+}
+
+function fireProjectile(match, player, now) {
+  if (player.health <= 0 || now - player.lastFireAt < FIRE_COOLDOWN_MS) return;
+  const dx = player.aim_x - player.x;
+  const dy = player.aim_y - player.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 1) return;
+  player.lastFireAt = now;
+  const ux = dx / length;
+  const uy = dy / length;
+  match.projectiles.push({
+    id: nextBulletId++, ownerId: player.socket.playerId, team: player.team,
+    x: player.x + ux * 28, y: player.y + uy * 28,
+    vx: ux * BULLET_SPEED, vy: uy * BULLET_SPEED, life: BULLET_LIFETIME
+  });
+}
+
+function updateCombat(match, dt, now) {
+  for (const player of match.players.values()) {
+    if (player.health <= 0 && player.respawnAt && now >= player.respawnAt) {
+      player.health = 100;
+      player.respawnAt = 0;
+      player.x = player.team === "blue" ? 180 : 1100;
+      player.y = 140 + (Number(player.socket.playerId.slice(1)) - 1) % 5 * 110;
+      send(player.socket, { type: "respawn", health: 100 });
+    }
+  }
+  for (let i = match.projectiles.length - 1; i >= 0; i--) {
+    const bullet = match.projectiles[i];
+    bullet.x += bullet.vx * dt;
+    bullet.y += bullet.vy * dt;
+    bullet.life -= dt;
+    let hit = false;
+    for (const target of match.players.values()) {
+      if (target.team === bullet.team || target.health <= 0 || target.socket.playerId === bullet.ownerId) continue;
+      if (Math.hypot(target.x - bullet.x, target.y - bullet.y) <= BULLET_RADIUS) {
+        target.health = Math.max(0, target.health - BULLET_DAMAGE);
+        if (target.health === 0) target.respawnAt = now + RESPAWN_MS;
+        send(target.socket, { type: "hit_taken", damage: BULLET_DAMAGE, health: target.health, attackerId: bullet.ownerId });
+        const owner = match.players.get(bullet.ownerId);
+        if (owner) send(owner.socket, { type: "hit_confirmed", targetId: target.socket.playerId, damage: BULLET_DAMAGE, targetHealth: target.health });
+        hit = true;
+        break;
+      }
+    }
+    if (hit || bullet.life <= 0 || bullet.x < ARENA.minX || bullet.x > ARENA.maxX ||
+        bullet.y < ARENA.minY || bullet.y > ARENA.maxY) match.projectiles.splice(i, 1);
+  }
+}
+
+function tick() {
+  const now = Date.now();
+  const dt = TICK_MS / 1000;
+  for (const match of matches.values()) {
+    for (const player of match.players.values()) {
+      if (player.health <= 0) continue;
+      player.x = Math.max(ARENA.minX, Math.min(ARENA.maxX, player.x + player.moveX * PLAYER_SPEED * dt));
+      player.y = Math.max(ARENA.minY, Math.min(ARENA.maxY, player.y + player.moveY * PLAYER_SPEED * dt));
+    }
+    updateCombat(match, dt, now);
+    broadcastState(match);
+  }
 }
 
 wss.on("connection", (socket) => {
@@ -151,23 +229,14 @@ wss.on("connection", (socket) => {
     player.aim_x = message.payload.aim_x;
     player.aim_y = message.payload.aim_y;
     player.hero = message.payload.hero;
+    if (message.payload.fire === true) fireProjectile(match, player, now);
   });
 
   socket.on("close", () => leave(socket));
   socket.on("error", () => leave(socket));
 });
 
-const gameTick = setInterval(() => {
-  const dt = TICK_MS / 1000;
-  for (const match of matches.values()) {
-    for (const player of match.players.values()) {
-      player.x = Math.max(ARENA.minX, Math.min(ARENA.maxX, player.x + player.moveX * PLAYER_SPEED * dt));
-      player.y = Math.max(ARENA.minY, Math.min(ARENA.maxY, player.y + player.moveY * PLAYER_SPEED * dt));
-    }
-    broadcastState(match);
-  }
-}, TICK_MS);
-
+const gameTick = setInterval(tick, TICK_MS);
 const heartbeat = setInterval(() => {
   for (const socket of wss.clients) {
     if (!socket.isAlive) { socket.terminate(); continue; }
