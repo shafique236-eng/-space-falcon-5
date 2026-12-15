@@ -47,6 +47,10 @@ func _ready() -> void:
 	else:
 		_show_gate()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and firebase_phone_auth != null:
+		firebase_phone_auth.restoreSession()
+
 func _build_login_gate() -> void:
 	auth_layer = CanvasLayer.new()
 	auth_layer.layer = 90
