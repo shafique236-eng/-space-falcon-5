@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.auth.PhoneAuthCredential
 import org.godotengine.godot.Godot
 import org.godotengine.godot.plugin.GodotPlugin
@@ -23,7 +24,9 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
         SignalInfo("phone_otp_sent", String::class.java),
         SignalInfo("phone_auth_success", String::class.java, String::class.java, String::class.java),
         SignalInfo("phone_auth_failed", String::class.java),
-        SignalInfo("phone_otp_auto_verified", String::class.java)
+        SignalInfo("phone_otp_auto_verified", String::class.java),
+        SignalInfo("fcm_token_received", String::class.java),
+        SignalInfo("fcm_token_failed", String::class.java)
     )
 
     private fun firebaseAuth(): FirebaseAuth? {
@@ -39,6 +42,27 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
             FirebaseApp.initializeApp(activity, options) ?: return null
         }
         return FirebaseAuth.getInstance()
+    }
+
+    @UsedByGodot
+    fun requestFcmToken() {
+        val activity = getActivity()
+        if (activity == null) {
+            emitSignal("fcm_token_failed", "Android activity is not available.")
+            return
+        }
+        firebaseAuth()
+        FirebaseMessaging.getInstance().token
+            .addOnSuccessListener { token ->
+                if (token.isNullOrBlank()) {
+                    emitSignal("fcm_token_failed", "Firebase returned an empty messaging token.")
+                } else {
+                    emitSignal("fcm_token_received", token)
+                }
+            }
+            .addOnFailureListener { error ->
+                emitSignal("fcm_token_failed", error.localizedMessage ?: "Could not retrieve FCM token.")
+            }
     }
 
     @UsedByGodot
