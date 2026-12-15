@@ -30,11 +30,13 @@ var firebase_uid := ""
 var firebase_id_token := ""
 var refresh_token := ""
 var _provider_credential_pending := false
+var firebase_phone_auth: Object
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	_build_login_gate()
+	_connect_native_phone_auth()
 	if _load_saved_session():
 		_refresh_session()
 	else:
@@ -114,6 +116,29 @@ func _build_login_gate() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(status_label)
 
+func _connect_native_phone_auth() -> void:
+	if not OS.has_feature("android"):
+		return
+	firebase_phone_auth = Engine.get_singleton("FirebasePhoneAuth")
+	if firebase_phone_auth == null:
+		_set_status("Firebase Android plugin is not loaded. Install the Android build template and export with Gradle.")
+		return
+	firebase_phone_auth.phone_otp_sent.connect(receive_phone_otp_sent)
+	firebase_phone_auth.phone_auth_success.connect(_on_native_phone_auth_success)
+	firebase_phone_auth.phone_auth_failed.connect(_on_native_phone_auth_failed)
+	firebase_phone_auth.phone_otp_auto_verified.connect(_on_native_phone_auto_verified)
+	firebase_phone_auth.restoreSession()
+
+func _on_native_phone_auth_success(uid: String, id_token: String, native_refresh_token: String) -> void:
+	complete_phone_otp_sign_in(uid, id_token, native_refresh_token)
+
+func _on_native_phone_auth_failed(message: String) -> void:
+	_set_status(message)
+	emit_signal("sign_in_failed", message)
+
+func _on_native_phone_auto_verified(_message: String) -> void:
+	_set_status("Phone number automatically verified by Firebase.")
+
 func _request_phone_otp() -> void:
 	var phone_number := phone_input.text.strip_edges()
 	if not phone_number.begins_with("+") or phone_number.length() < 8:
@@ -121,6 +146,8 @@ func _request_phone_otp() -> void:
 		return
 	_set_status("Requesting secure SMS verification...")
 	emit_signal("phone_otp_send_requested", phone_number)
+	if firebase_phone_auth != null:
+		firebase_phone_auth.sendPhoneOtp(phone_number)
 
 # Called by the native Firebase Phone Auth bridge after SMS is sent.
 func receive_phone_otp_sent(verification_id: String) -> void:
@@ -137,17 +164,20 @@ func _request_phone_otp_verification() -> void:
 		return
 	_set_status("Verifying OTP securely...")
 	emit_signal("phone_otp_verify_requested", phone_verification_id, sms_code)
+	if firebase_phone_auth != null:
+		firebase_phone_auth.verifyPhoneOtp(sms_code)
 
 # Called by the native Firebase Phone Auth bridge after successful verification.
 func complete_phone_otp_sign_in(uid: String, id_token: String, new_refresh_token: String) -> void:
-	if uid.is_empty() or id_token.is_empty() or new_refresh_token.is_empty():
+	if uid.is_empty() or id_token.is_empty():
 		_set_status("Phone sign-in returned incomplete credentials.")
 		return
 	firebase_uid = uid
 	firebase_id_token = id_token
 	refresh_token = new_refresh_token
 	phone_verification_id = ""
-	_save_session()
+	if not refresh_token.is_empty():
+		_save_session()
 	_finish_sign_in()
 
 func _show_gate() -> void:
