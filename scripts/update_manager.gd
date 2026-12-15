@@ -87,7 +87,7 @@ func _on_manifest_completed(result: int, response_code: int, _headers: PackedStr
 		_on_check_unavailable()
 		return
 
-	var remote_version := int(parsed.get("version_code", CURRENT_VERSION_CODE))
+	var remote_version := int(parsed.get("version_code", current_version_code))
 	var minimum_version := int(parsed.get("minimum_supported_version_code", 1))
 	var content_version := int(parsed.get("content_version", 1))
 
