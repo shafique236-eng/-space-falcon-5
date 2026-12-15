@@ -7,6 +7,9 @@ on:
       - "project.godot"
       - "scenes/**"
       - "scripts/**"
+      - "android/app/google-services.json"
+      - "android/firebase_auth_plugin/**"
+      - "addons/firebase_phone_auth/**"
       - "export_presets.cfg"
       - ".github/workflows/android-debug-apk.yml"
 
@@ -51,6 +54,10 @@ jobs:
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           fi
+      - name: Set up Gradle 8.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.6"
       - name: Build Firebase Phone Auth Android plugin
         run: |
           gradle -p android/firebase_auth_plugin --no-daemon --stacktrace :plugin:assembleDebug
