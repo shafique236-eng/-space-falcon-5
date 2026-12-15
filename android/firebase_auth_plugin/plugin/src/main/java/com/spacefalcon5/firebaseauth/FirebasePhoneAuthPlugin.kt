@@ -51,7 +51,10 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
             emitSignal("fcm_token_failed", "Android activity is not available.")
             return
         }
-        firebaseAuth()
+        if (firebaseAuth() == null) {
+            emitSignal("fcm_token_failed", "Firebase is not initialized.")
+            return
+        }
         FirebaseMessaging.getInstance().token
             .addOnSuccessListener { token ->
                 if (token.isNullOrBlank()) {
