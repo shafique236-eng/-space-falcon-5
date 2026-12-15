@@ -252,7 +252,7 @@ func _update_shots(delta: float) -> void:
 func _update_bots(delta: float) -> void:
 	for bot in bots:
 		if bot.hp > 0:
-			var toward := (player_position - bot.pos).normalized()
+			var toward: Vector2 = (player_position - bot.pos).normalized()
 			bot.pos += toward * 35.0 * delta
 
 func _draw() -> void:
