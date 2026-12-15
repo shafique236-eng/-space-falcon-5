@@ -79,3 +79,33 @@ test("ten websocket clients are split into two five-player teams", async () => {
   assert.equal(results.filter((item) => item.team === "silver").length, 5);
   clients.forEach((socket) => socket.close());
 });
+
+test("unknown routes and unsupported methods are rejected", async () => {
+  assert.equal((await fetch(`${baseUrl}/missing`)).status, 404);
+  assert.equal((await fetch(`${baseUrl}/health`, { method: "POST" })).status, 405);
+});
+
+test("invalid player input is rejected", async () => {
+  const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
+  const matchMessages = clients.map((socket) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for match_found")), 10000);
+    socket.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "match_found") {
+        clearTimeout(timeout);
+        resolve(message);
+      }
+    });
+    socket.on("error", reject);
+  }));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  await Promise.all(matchMessages);
+  const errorPromise = once(clients[0], "message");
+  clients[0].send(JSON.stringify({
+    type: "input",
+    payload: { x: 999999, y: 1, aim_x: 1, aim_y: 1, hero: "FALCON" }
+  }));
+  const [raw] = await errorPromise;
+  assert.equal(JSON.parse(raw.toString()).message, "Invalid player input");
+  clients.forEach((socket) => socket.close());
+});
