@@ -14,8 +14,7 @@ async function freePort() {
   const server = net.createServer();
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  const address = server.address();
-  const selected = address.port;
+  const selected = server.address().port;
   await new Promise((resolve) => server.close(resolve));
   return selected;
 }
@@ -62,14 +61,19 @@ test("websocket client is added to matchmaking queue", async () => {
 
 test("ten websocket clients are split into two five-player teams", async () => {
   const clients = Array.from({ length: 10 }, () => new WebSocket(`ws://127.0.0.1:${port}/ws`));
-  await Promise.all(clients.map((socket) => once(socket, "open")));
-  const results = await Promise.all(clients.map(async (socket) => {
-    while (true) {
-      const [raw] = await once(socket, "message");
+  const matchMessages = clients.map((socket) => new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for match_found")), 10000);
+    socket.on("message", (raw) => {
       const message = JSON.parse(raw.toString());
-      if (message.type === "match_found") return message;
-    }
+      if (message.type === "match_found") {
+        clearTimeout(timeout);
+        resolve(message);
+      }
+    });
+    socket.on("error", reject);
   }));
+  await Promise.all(clients.map((socket) => once(socket, "open")));
+  const results = await Promise.all(matchMessages);
   assert.equal(new Set(results.map((item) => item.matchId)).size, 1);
   assert.equal(results.filter((item) => item.team === "blue").length, 5);
   assert.equal(results.filter((item) => item.team === "silver").length, 5);
