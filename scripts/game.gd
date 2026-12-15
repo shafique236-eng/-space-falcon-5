@@ -110,16 +110,17 @@ func _process(delta: float) -> void:
 		player_position += direction * 300.0 * delta
 		player_position.x = clampf(player_position.x, 35.0, 1245.0)
 		player_position.y = clampf(player_position.y, 80.0, 685.0)
-	aim_position = get_global_mouse_position()
+	if aim_touch_id == -1:
+		aim_position = get_global_mouse_position()
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	special_cooldown = maxf(0.0, special_cooldown - delta)
-	fire_pressed = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	fire_pressed = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or fire_touch_id != -1
 	if fire_pressed and not network_connected and fire_cooldown <= 0.0:
 		_fire()
 		fire_cooldown = 0.22
 	if Input.is_action_just_pressed("ui_accept") and not network_connected:
 		_fire()
-	ability_pressed = Input.is_key_pressed(KEY_Q)
+	ability_pressed = Input.is_key_pressed(KEY_Q) or ability_touch_id != -1
 	if ability_pressed and not network_connected and special_cooldown <= 0.0:
 		_use_special()
 		special_cooldown = 5.0
