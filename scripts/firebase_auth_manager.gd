@@ -10,6 +10,7 @@ signal phone_otp_send_requested(phone_number: String)
 signal phone_otp_verify_requested(verification_id: String, sms_code: String)
 signal push_token_received(token: String)
 signal push_token_failed(message: String)
+signal push_subscription_status(message: String)
 
 const FIREBASE_API_KEY := "REPLACE_WITH_FIREBASE_WEB_API_KEY"
 const FIREBASE_AUTH_URL := "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp"
@@ -131,6 +132,9 @@ func _connect_native_phone_auth() -> void:
 	firebase_phone_auth.phone_otp_auto_verified.connect(_on_native_phone_auto_verified)
 	firebase_phone_auth.fcm_token_received.connect(_on_fcm_token_received)
 	firebase_phone_auth.fcm_token_failed.connect(_on_fcm_token_failed)
+	firebase_phone_auth.fcm_topic_subscribed.connect(_on_fcm_topic_subscribed)
+	firebase_phone_auth.fcm_topic_failed.connect(_on_fcm_topic_failed)
+	firebase_phone_auth.subscribeToAllNotifications()
 	firebase_phone_auth.requestFcmToken()
 	firebase_phone_auth.restoreSession()
 
@@ -151,6 +155,12 @@ func _on_fcm_token_received(token: String) -> void:
 
 func _on_fcm_token_failed(message: String) -> void:
 	emit_signal("push_token_failed", message)
+
+func _on_fcm_topic_subscribed(topic: String) -> void:
+	emit_signal("push_subscription_status", "Subscribed to " + topic)
+
+func _on_fcm_topic_failed(message: String) -> void:
+	emit_signal("push_subscription_status", "Notification subscription failed: " + message)
 
 func _request_phone_otp() -> void:
 	var phone_number := phone_input.text.strip_edges()
