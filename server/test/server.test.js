@@ -100,13 +100,24 @@ test("invalid player input is rejected", async () => {
   }));
   await Promise.all(clients.map((socket) => once(socket, "open")));
   await Promise.all(matchMessages);
-  const errorPromise = once(clients[0], "message");
+  const errorPromise = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Timed out waiting for validation error")), 3000);
+    const handler = (raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "error") {
+        clearTimeout(timeout);
+        clients[0].off("message", handler);
+        resolve(message);
+      }
+    };
+    clients[0].on("message", handler);
+  });
   clients[0].send(JSON.stringify({
     type: "input",
     payload: { x: 999999, y: 1, aim_x: 1, aim_y: 1, hero: "FALCON" }
   }));
-  const [raw] = await errorPromise;
-  assert.equal(JSON.parse(raw.toString()).message, "Invalid player input");
+  const errorMessage = await errorPromise;
+  assert.equal(errorMessage.message, "Invalid player input");
   clients.forEach((socket) => socket.close());
 });
 
