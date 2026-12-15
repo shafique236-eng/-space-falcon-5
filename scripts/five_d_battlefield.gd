@@ -74,7 +74,7 @@ static func _build_battlefield(arena: Node3D) -> void:
 static func _add_ambient_particles(arena: Node3D) -> void:
 	# Drifting battlefield dust and embers. Particle count kept modest for mobile GPUs.
 	for i in range(4):
-		var particles := GPUParticles3D.new()
+		var particles := CPUParticles3D.new()
 		particles.name = "FiveD_AmbientParticles_%d" % i
 		particles.position = Vector3(-12.0 + float(i) * 8.0, 2.0, -8.0 + float(i % 2) * 16.0)
 		particles.amount = 36
@@ -94,7 +94,7 @@ static func _add_ambient_particles(arena: Node3D) -> void:
 		draw_mesh.radius = 0.045
 		draw_mesh.height = 0.09
 		draw_mesh.material = _material(Color(0.35, 0.8, 1.0), Color(0.35, 0.8, 1.0))
-		particles.draw_pass_1 = draw_mesh
+		particles.mesh = draw_mesh
 		particles.emitting = true
 		arena.add_child(particles)
 
