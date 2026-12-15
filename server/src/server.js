@@ -1,5 +1,8 @@
 const http = require("node:http");
 const { WebSocketServer, WebSocket } = require("ws");
+const { initializeApp, cert, getApps } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getMessaging } = require("firebase-admin/messaging");
 
 const PORT = Number(process.env.PORT || 3000);
 const MATCH_SIZE = 10;
@@ -20,7 +23,69 @@ const matches = new Map();
 let nextMatchId = 1;
 let nextBulletId = 1;
 
-const server = http.createServer((req, res) => {
+function jsonResponse(res, status, payload) {
+  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+  res.end(JSON.stringify(payload));
+}
+
+function getFirebaseAdminApp() {
+  if (getApps().length) return getApps()[0];
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
+  const serviceAccount = JSON.parse(raw);
+  return initializeApp({ credential: cert(serviceAccount), projectId: serviceAccount.project_id });
+}
+
+async function readJsonBody(req, maxBytes = 16384) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk.toString("utf8");
+    if (Buffer.byteLength(raw) > maxBytes) throw Object.assign(new Error("Request body too large"), { statusCode: 413 });
+  }
+  try { return JSON.parse(raw || "{}"); }
+  catch { throw Object.assign(new Error("Invalid JSON body"), { statusCode: 400 }); }
+}
+
+async function sendAdminBroadcast(req, res) {
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) return jsonResponse(res, 401, { error: "Missing Firebase ID token" });
+  let decoded;
+  try {
+    const app = getFirebaseAdminApp();
+    decoded = await getAuth(app).verifyIdToken(authHeader.slice(7), true);
+  } catch (error) {
+    console.error("Admin notification authentication failed:", error.message);
+    return jsonResponse(res, 401, { error: "Invalid or expired Firebase ID token" });
+  }
+  const allowedAdmins = new Set((process.env.ADMIN_UIDS || "").split(",").map((uid) => uid.trim()).filter(Boolean));
+  if (!allowedAdmins.has(decoded.uid)) return jsonResponse(res, 403, { error: "Admin access required" });
+
+  let body;
+  try { body = await readJsonBody(req); }
+  catch (error) { return jsonResponse(res, error.statusCode || 400, { error: error.message }); }
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const message = typeof body.body === "string" ? body.body.trim() : "";
+  if (!title || title.length > 100 || !message || message.length > 500) {
+    return jsonResponse(res, 400, { error: "title (1-100 chars) and body (1-500 chars) are required" });
+  }
+  try {
+    const app = getFirebaseAdminApp();
+    const messageId = await getMessaging(app).send({
+      topic: "all_players",
+      notification: { title, body: message },
+      data: { type: "admin_broadcast", sentAt: new Date().toISOString() }
+    });
+    return jsonResponse(res, 200, { ok: true, messageId, topic: "all_players" });
+  } catch (error) {
+    console.error("FCM broadcast failed:", error.message);
+    return jsonResponse(res, 503, { error: "Notification service is not configured or send failed" });
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "POST" && req.url === "/admin/notifications/broadcast") {
+    return sendAdminBroadcast(req, res);
+  }
   if (req.method === "GET" && req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
     return res.end(JSON.stringify({ ok: true, service: "space-falcon-5-network-prototype" }));
