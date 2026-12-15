@@ -1,6 +1,9 @@
 package com.spacefalcon5.firebaseauth
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseOptions
@@ -26,7 +29,9 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
         SignalInfo("phone_auth_failed", String::class.java),
         SignalInfo("phone_otp_auto_verified", String::class.java),
         SignalInfo("fcm_token_received", String::class.java),
-        SignalInfo("fcm_token_failed", String::class.java)
+        SignalInfo("fcm_token_failed", String::class.java),
+        SignalInfo("fcm_topic_subscribed", String::class.java),
+        SignalInfo("fcm_topic_failed", String::class.java)
     )
 
     private fun firebaseAuth(): FirebaseAuth? {
@@ -42,6 +47,24 @@ class FirebasePhoneAuthPlugin(godot: Godot) : GodotPlugin(godot) {
             FirebaseApp.initializeApp(activity, options) ?: return null
         }
         return FirebaseAuth.getInstance()
+    }
+
+    @UsedByGodot
+    fun subscribeToAllNotifications() {
+        val activity = getActivity()
+        if (activity == null || firebaseAuth() == null) {
+            emitSignal("fcm_topic_failed", "Firebase is not initialized.")
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7305)
+        }
+        FirebaseMessaging.getInstance().subscribeToTopic("all_players")
+            .addOnSuccessListener { emitSignal("fcm_topic_subscribed", "all_players") }
+            .addOnFailureListener { error ->
+                emitSignal("fcm_topic_failed", error.localizedMessage ?: "Could not subscribe to notifications.")
+            }
     }
 
     @UsedByGodot
