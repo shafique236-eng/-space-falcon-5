@@ -42,3 +42,12 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-run.log; then
             exit 1
           fi
+
+      - name: Launch true 3D arena scene headlessly
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 15s godot --headless --path . res://scenes/Arena3D.tscn --quit-after 5 2>&1 | tee /tmp/godot-3d-run.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-3d-run.log; then
+            exit 1
+          fi
