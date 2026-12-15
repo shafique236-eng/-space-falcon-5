@@ -311,7 +311,7 @@ function tick() {
   }
 }
 
-wss.on("connection", (socket) => {
+wss.on("connection", (socket, request) => {
   if (wss.clients.size > MAX_CONNECTIONS) {
     send(socket, { type: "error", message: "Server is full. Try again later." });
     socket.close(1013, "Server full");
