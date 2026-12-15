@@ -8,6 +8,9 @@ const RED := Color("#ff657d")
 const GOLD := Color("#f5c96a")
 const HERO_NAMES := ["Vanguard", "Astra", "Bulwark", "Wraith", "Pyra", "Frostbyte", "Volt", "Terra", "Nova", "Rift", "Solara", "Drakon", "Echo", "Aegis", "Venom", "Zephyr", "Titan", "Lumen", "Cipher", "Onyx"]
 const HERO_ROLES := ["Fighter", "Mage", "Tank", "Assassin", "Mage", "Mage", "Assassin", "Tank", "Mage", "Assassin", "Support", "Fighter", "Support", "Tank", "Assassin", "Fighter", "Tank", "Support", "Mage", "Assassin"]
+const HERO_POWER_NAMES := [
+["Energy Lunge","Blade Arc","War Cry","Meteor Break"],["Star Bolt","Astral Ring","Gravity Well","Supernova"],["Shield Bash","Iron Wall","Ground Quake","Aegis Dome"],["Blink","Shadow Cut","Smoke Veil","Phantom Execution"],["Ember Shot","Flame Ring","Inferno Dash","Solar Cataclysm"],["Ice Shard","Frost Field","Glacier Wall","Absolute Zero"],["Spark Shot","Static Trap","Overcharge","Thunderstorm"],["Stone Fist","Root Snare","Granite Skin","Earthshatter"],["Comet","Nova Ring","Meteor Call","Starfall"],["Rift Step","Phase Slice","Void Trap","Rift Collapse"],["Heal Pulse","Sun Mark","Sanctuary","Radiant Revival"],["Claw Rush","Dragon Breath","Scale Guard","Dragonfall"],["Sonic Dart","Resonance","Echo Clone","World Chord"],["Bulwark","Shield Link","Fortress","Citadel"],["Venom Dart","Toxic Pool","Corrode","Plague Storm"],["Gale Cut","Wind Step","Cyclone","Skybreaker"],["Titan Fist","Fault Line","Ironhide","Mountain Fall"],["Light Ray","Mend","Prism Ward","Dawn Rebirth"],["Hex Bolt","Rune Snare","Mana Drain","Arcane Singularity"],["Night Slash","Dark Veil","Soul Mark","Eclipse"]
+]
 const LANES := [Vector2(0, 170), Vector2(0, 360), Vector2(0, 550)]
 const LANE_ENDS := [Vector2(1280, 550), Vector2(1280, 360), Vector2(1280, 170)]
 
@@ -21,7 +24,8 @@ var touch_id := -1
 var touch_origin := Vector2(110, 590)
 var attack_down := false
 var skill_down := false
-var skill_cd := 0.0
+var active_skill_slot := 0
+var skill_cds := [0.0, 0.0, 0.0, 0.0]
 var attack_cd := 0.0
 var wave_timer := 1.0
 var elapsed := 0.0
@@ -64,7 +68,17 @@ func _input(event: InputEvent) -> void:
 				_update_stick(event.position)
 			elif event.position.distance_to(Vector2(1140, 590)) < 85:
 				attack_down = true
-			elif event.position.distance_to(Vector2(1020, 500)) < 70:
+			elif event.position.distance_to(Vector2(900, 500)) < 43:
+				active_skill_slot = 0
+				skill_down = true
+			elif event.position.distance_to(Vector2(990, 500)) < 43:
+				active_skill_slot = 1
+				skill_down = true
+			elif event.position.distance_to(Vector2(1080, 500)) < 43:
+				active_skill_slot = 2
+				skill_down = true
+			elif event.position.distance_to(Vector2(1170, 500)) < 43:
+				active_skill_slot = 3
 				skill_down = true
 			elif event.position.y < 110 and event.position.x > 760:
 				hero_pick = clampi(int((event.position.x - 760) / 26), 0, HERO_NAMES.size() - 1)
@@ -82,6 +96,16 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_SPACE:
 			attack_down = true
 		if event.keycode == KEY_Q:
+			active_skill_slot = 0
+			skill_down = true
+		elif event.keycode == KEY_E:
+			active_skill_slot = 1
+			skill_down = true
+		elif event.keycode == KEY_R:
+			active_skill_slot = 2
+			skill_down = true
+		elif event.keycode == KEY_F:
+			active_skill_slot = 3
 			skill_down = true
 
 func _update_stick(p: Vector2) -> void:
@@ -103,15 +127,15 @@ func _process(delta: float) -> void:
 	hero_pos.x = clampf(hero_pos.x, 65, 1215)
 	hero_pos.y = clampf(hero_pos.y, 115, 635)
 	attack_cd = maxf(0.0, attack_cd - delta)
-	skill_cd = maxf(0.0, skill_cd - delta)
+	for i in range(4):
+		skill_cds[i] = maxf(0.0, skill_cds[i] - delta)
 	if attack_down or Input.is_key_pressed(KEY_SPACE):
 		if attack_cd <= 0.0:
 			_attack()
 			attack_cd = 0.55
-	if skill_down or Input.is_key_pressed(KEY_Q):
-		if skill_cd <= 0.0:
-			_use_skill()
-			skill_cd = 6.0
+	if skill_down and skill_cds[active_skill_slot] <= 0.0:
+		_use_skill(active_skill_slot)
+		skill_cds[active_skill_slot] = 7.0 + active_skill_slot * 2.0
 	wave_timer -= delta
 	if wave_timer <= 0:
 		_spawn_wave()
@@ -131,61 +155,26 @@ func _attack() -> void:
 	_damage_target(target, 38.0)
 	hero_gold += 4
 
-func _use_skill() -> void:
-	match hero_pick:
-		0: # Vanguard — forward energy lunge
-			hero_pos.x = minf(1215, hero_pos.x + 125)
-			_damage_area(100.0, 45.0)
-		1: # Astra — ranged starburst
-			_damage_area(185.0, 32.0)
-		2: # Bulwark — shield and nearby impact
-			hero_hp = minf(100.0, hero_hp + 28.0)
-			_damage_area(115.0, 28.0)
-		3: # Wraith — blink strike
-			hero_pos.x = minf(1215, hero_pos.x + 85)
-			hero_hp = minf(100.0, hero_hp + 12.0)
-			_damage_area(80.0, 52.0)
-		4: # Pyra — solar flare
-			_damage_area(220.0, 38.0)
-		5: # Frostbyte — frost nova
-			_damage_area(145.0, 34.0)
-		6: # Volt — chain pulse
-			_damage_area(165.0, 42.0)
-		7: # Terra — stone guard
-			hero_hp = minf(100.0, hero_hp + 38.0)
-			_damage_area(90.0, 25.0)
-		8: # Nova — meteor burst
-			_damage_area(250.0, 48.0)
-		9: # Rift — phase dash
-			hero_pos.x = minf(1215, hero_pos.x + 155)
-			_damage_area(95.0, 46.0)
-		10: # Solara — healing radiance
-			hero_hp = minf(100.0, hero_hp + 45.0)
-			_damage_area(110.0, 22.0)
-		11: # Drakon — dragon slam
-			hero_pos.x = minf(1215, hero_pos.x + 55)
-			_damage_area(135.0, 58.0)
-		12: # Echo — sonic wave
-			_damage_area(205.0, 36.0)
-		13: # Aegis — fortress pulse
-			hero_hp = minf(100.0, hero_hp + 32.0)
-			_damage_area(75.0, 32.0)
-		14: # Venom — toxic burst
-			_damage_area(175.0, 44.0)
-		15: # Zephyr — wind dash
-			hero_pos.x = minf(1215, hero_pos.x + 115)
-			_damage_area(120.0, 37.0)
-		16: # Titan — seismic smash
-			_damage_area(155.0, 62.0)
-			hero_hp = minf(100.0, hero_hp + 18.0)
-		17: # Lumen — restorative beam
-			hero_hp = minf(100.0, hero_hp + 50.0)
-			_damage_area(90.0, 20.0)
-		18: # Cipher — arcane overload
-			_damage_area(190.0, 52.0)
-		19: # Onyx — shadow execution
-			hero_pos.x = minf(1215, hero_pos.x + 70)
-			_damage_area(105.0, 68.0)
+func _use_skill(slot: int) -> void:
+	var power := 22.0 + float(hero_pick % 5) * 4.0 + float(slot) * 10.0
+	var radius := 90.0 + float((hero_pick + slot) % 4) * 25.0
+	match slot:
+		0:
+			if HERO_ROLES[hero_pick] in ["Fighter", "Assassin"]:
+				hero_pos.x = minf(1215, hero_pos.x + 55.0)
+			_damage_area(radius, power)
+		1:
+			if HERO_ROLES[hero_pick] in ["Tank", "Support"]:
+				hero_hp = minf(100.0, hero_hp + 22.0)
+			_damage_area(radius + 25.0, power * 0.9)
+		2:
+			if HERO_ROLES[hero_pick] in ["Assassin", "Mage"]:
+				hero_pos.x = minf(1215, hero_pos.x + 35.0)
+			_damage_area(radius + 45.0, power * 1.2)
+		3:
+			if HERO_ROLES[hero_pick] in ["Tank", "Support"]:
+				hero_hp = minf(100.0, hero_hp + 35.0)
+			_damage_area(radius + 100.0, power * 2.2)
 
 func _damage_area(radius: float, amount: float) -> void:
 	for m in minions:
@@ -321,7 +310,7 @@ func _draw() -> void:
 	# Header and battle HUD.
 	draw_rect(Rect2(0, 0, 1280, 78), Color(0.02, 0.06, 0.11, 0.92))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 31), "SPACE FALCON 5  /  ORBITAL CONFLICT", HORIZONTAL_ALIGNMENT_LEFT, 600, 22, Color("#e4f5ff"))
-	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 ORIGINAL HEROES  •  3 LANES  •  DESTROY THE ENEMY CORE", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 58), "20 HEROES  •  FOUR POWERS EACH  •  3 LANES", HORIZONTAL_ALIGNMENT_LEFT, 720, 14, Color("#87b8d0"))
 	draw_string(ThemeDB.fallback_font, Vector2(760, 58), "PICK 1-20: TAP TOP STRIP", HORIZONTAL_ALIGNMENT_LEFT, 480, 13, Color("#f5c96a"))
 	draw_string(ThemeDB.fallback_font, Vector2(930, 36), "HP %d   GOLD %d   LV %d" % [int(hero_hp), hero_gold, hero_level], HORIZONTAL_ALIGNMENT_LEFT, 320, 17, GOLD)
 	draw_rect(Rect2(0, 680, 1280, 40), Color(0.02, 0.06, 0.11, 0.92))
@@ -363,6 +352,10 @@ func _draw_mobile_hud() -> void:
 	draw_circle(Vector2(1145, 585), 58, Color(0.1, 0.6, 0.8, 0.38))
 	draw_arc(Vector2(1145, 585), 60, 0, TAU, 40, Color("#8feaff"), 4)
 	draw_string(ThemeDB.fallback_font, Vector2(1110, 592), "ATTACK", HORIZONTAL_ALIGNMENT_LEFT, 80, 15, Color.WHITE)
-	draw_circle(Vector2(1020, 495), 43, Color(0.55, 0.35, 0.9, 0.4))
-	draw_arc(Vector2(1020, 495), 45, 0, TAU, 40, Color("#d8b7ff"), 3)
-	draw_string(ThemeDB.fallback_font, Vector2(990, 500), "SKILL", HORIZONTAL_ALIGNMENT_LEFT, 70, 14, Color.WHITE)
+	for i in range(4):
+		var p := Vector2(900.0 + i * 90.0, 500.0)
+		var tint := GOLD if i == 3 else Color("#d8b7ff")
+		draw_circle(p, 40, Color(tint.r, tint.g, tint.b, 0.35))
+		draw_arc(p, 42, 0, TAU, 36, tint, 3)
+		draw_string(ThemeDB.fallback_font, p + Vector2(-25, 5), ["S1", "S2", "S3", "ULT"][i], HORIZONTAL_ALIGNMENT_CENTER, 50, 14, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, p + Vector2(-39, 57), HERO_POWER_NAMES[hero_pick][i], HORIZONTAL_ALIGNMENT_CENTER, 80, 10, Color.WHITE)
