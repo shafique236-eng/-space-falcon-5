@@ -12,6 +12,8 @@ var remote_players: Dictionary = {}
 var hero_index := 0
 var special_cooldown := 0.0
 var fire_cooldown := 0.0
+var fire_pressed := false
+var player_health := 100
 var network_send_timer := 0.0
 var network_peer := WebSocketPeer.new()
 var network_connected := false
@@ -52,7 +54,8 @@ func _process(delta: float) -> void:
 	aim_position = get_global_mouse_position()
 	fire_cooldown = maxf(0.0, fire_cooldown - delta)
 	special_cooldown = maxf(0.0, special_cooldown - delta)
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and fire_cooldown <= 0.0:
+	fire_pressed = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if fire_pressed and not network_connected and fire_cooldown <= 0.0:
 		_fire()
 		fire_cooldown = 0.22
 	if Input.is_action_just_pressed("ui_accept"):
@@ -88,12 +91,15 @@ func _update_network(delta: float) -> void:
 					player_id = str(message.get("playerId", ""))
 					match_id = str(message.get("matchId", ""))
 					team_name = str(message.get("team", ""))
+					player_health = 100
 					status_text = "Match " + match_id + " | " + team_name.to_upper() + " team | " + player_id
 				"state":
 					for item in message.get("players", []):
 						if typeof(item) != TYPE_DICTIONARY:
 							continue
 						var remote_id := str(item.get("playerId", ""))
+						if remote_id == player_id:
+							player_health = int(item.get("health", 100))
 						var pos := Vector2(float(item.get("x", 0.0)), float(item.get("y", 0.0)))
 						if remote_id == player_id:
 							player_position = pos
@@ -101,6 +107,13 @@ func _update_network(delta: float) -> void:
 							remote_players[remote_id] = item
 				"player_left":
 					remote_players.erase(str(message.get("playerId", "")))
+				"hit_taken":
+					player_health = int(message.get("health", player_health))
+					status_text = "Hit! Health: " + str(player_health)
+				"hit_confirmed":
+					status_text = "Hit enemy " + str(message.get("targetId", "")) + " | HP " + str(message.get("targetHealth", ""))
+				"respawn":
+					player_health = int(message.get("health", 100))
 				"error":
 					status_text = "Server: " + str(message.get("message", "Error"))
 		if state == WebSocketPeer.STATE_OPEN and not match_id.is_empty():
@@ -110,6 +123,7 @@ func _update_network(delta: float) -> void:
 					"move_x": direction_x(),
 					"move_y": direction_y(),
 					"hero": HEROES[hero_index],
+					"fire": fire_pressed,
 					"aim_x": aim_position.x,
 					"aim_y": aim_position.y
 				}
@@ -177,7 +191,7 @@ func _draw() -> void:
 	for y in range(70, 720, 64):
 		draw_line(Vector2(0, y), Vector2(1280, y), Color("#142b40"), 1.0)
 	draw_rect(Rect2(18, 18, 1244, 46), Color("#10283c"))
-	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  SERVER-AUTHORITATIVE MOVEMENT PROTOTYPE", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
+	draw_string(ThemeDB.fallback_font, Vector2(34, 48), "SPACE FALCON 5  |  ONLINE TEAM COMBAT", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#d8edff"))
 	for bot in bots:
 		if bot.hp > 0:
 			draw_circle(bot.pos, 20.0, Color("#b84a5b"))
@@ -195,4 +209,4 @@ func _draw() -> void:
 	draw_arc(player_position, 30.0, 0, TAU, 48, Color("#4ac8ff"), 4.0)
 	draw_string(ThemeDB.fallback_font, player_position + Vector2(-30, -36), HEROES[hero_index], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 	draw_rect(Rect2(18, 680, 1244, 28), Color("#10283c"))
-	draw_string(ThemeDB.fallback_font, Vector2(30, 700), status_text, HORIZONTAL_ALIGNMENT_LEFT, 1210, 14, Color("#c9dcec"))
+	draw_string(ThemeDB.fallback_font, Vector2(30, 700), "HP: " + str(player_health) + "  |  " + status_text, HORIZONTAL_ALIGNMENT_LEFT, 1210, 14, Color("#c9dcec"))
