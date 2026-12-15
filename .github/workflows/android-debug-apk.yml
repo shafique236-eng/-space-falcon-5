@@ -68,8 +68,6 @@ jobs:
       - name: Enable Firebase Android export plugin
         run: |
           printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/firebase_phone_auth/plugin.cfg")\n' >> project.godot
-      - name: Import project and enable Android plugin
-        run: godot --headless --editor --path . --quit
       - name: Install Android Gradle template and export debug APK
         run: godot --headless --verbose --path . --install-android-build-template --export-debug "Android" build/SpaceFalcon5-debug.apk
       - name: Upload debug APK
