@@ -1,0 +1,706 @@
+{
+  "game": "Space Falcon 5",
+  "version": 1,
+  "heroes": [
+    {
+      "id": 1,
+      "name": "Vanguard",
+      "role": "Fighter",
+      "skills": [
+        {
+          "name": "Energy Lunge",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Blade Arc",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "War Cry",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Meteor Break",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Astra",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Star Bolt",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Astral Ring",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Gravity Well",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Supernova",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Bulwark",
+      "role": "Tank",
+      "skills": [
+        {
+          "name": "Shield Bash",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Iron Wall",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Ground Quake",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Aegis Dome",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Wraith",
+      "role": "Assassin",
+      "skills": [
+        {
+          "name": "Blink",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Shadow Cut",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Smoke Veil",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Phantom Execution",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Pyra",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Ember Shot",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Flame Ring",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Inferno Dash",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Solar Cataclysm",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Frostbyte",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Ice Shard",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Frost Field",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Glacier Wall",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Absolute Zero",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Volt",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Spark Shot",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Static Trap",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Overcharge",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Thunderstorm",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Terra",
+      "role": "Tank",
+      "skills": [
+        {
+          "name": "Stone Fist",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Root Snare",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Granite Skin",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Earthshatter",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Nova",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Comet",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Nova Ring",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Meteor Call",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Starfall",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Rift",
+      "role": "Assassin",
+      "skills": [
+        {
+          "name": "Rift Step",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Phase Slice",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Void Trap",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Rift Collapse",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Solara",
+      "role": "Support",
+      "skills": [
+        {
+          "name": "Heal Pulse",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Sun Mark",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Sanctuary",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Radiant Revival",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Drakon",
+      "role": "Fighter",
+      "skills": [
+        {
+          "name": "Claw Rush",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Dragon Breath",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Scale Guard",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Dragonfall",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Echo",
+      "role": "Support",
+      "skills": [
+        {
+          "name": "Sonic Dart",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Resonance",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Echo Clone",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "World Chord",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Aegis",
+      "role": "Tank",
+      "skills": [
+        {
+          "name": "Bulwark",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Shield Link",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Fortress",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Citadel",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Venom",
+      "role": "Assassin",
+      "skills": [
+        {
+          "name": "Venom Dart",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Toxic Pool",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Corrode",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Plague Storm",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Zephyr",
+      "role": "Fighter",
+      "skills": [
+        {
+          "name": "Gale Cut",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Wind Step",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Cyclone",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Skybreaker",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Titan",
+      "role": "Tank",
+      "skills": [
+        {
+          "name": "Titan Fist",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Fault Line",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Ironhide",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Mountain Fall",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Lumen",
+      "role": "Support",
+      "skills": [
+        {
+          "name": "Light Ray",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Mend",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Prism Ward",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Dawn Rebirth",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Cipher",
+      "role": "Mage",
+      "skills": [
+        {
+          "name": "Hex Bolt",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Rune Snare",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Mana Drain",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Arcane Singularity",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Onyx",
+      "role": "Assassin",
+      "skills": [
+        {
+          "name": "Night Slash",
+          "slot": 1,
+          "kind": "skill",
+          "cooldown": 5,
+          "effect_family": "projectile"
+        },
+        {
+          "name": "Dark Veil",
+          "slot": 2,
+          "kind": "skill",
+          "cooldown": 8,
+          "effect_family": "area"
+        },
+        {
+          "name": "Soul Mark",
+          "slot": 3,
+          "kind": "skill",
+          "cooldown": 11,
+          "effect_family": "mobility"
+        },
+        {
+          "name": "Eclipse",
+          "slot": 4,
+          "kind": "ultimate",
+          "cooldown": 45,
+          "effect_family": "ultimate"
+        }
+      ]
+    }
+  ]
+}
