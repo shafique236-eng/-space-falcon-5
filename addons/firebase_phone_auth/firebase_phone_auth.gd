@@ -15,16 +15,16 @@ func _exit_tree() -> void:
         _export_plugin = null
 
 class AndroidExportPlugin extends EditorExportPlugin:
-    func _supports_platform(platform: EditorExportPlatform) -> bool:
+    func _supports_platform(platform) -> bool:
         return platform is EditorExportPlatformAndroid
 
-    func _get_android_libraries(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
+    func _get_android_libraries(platform, debug: bool) -> PackedStringArray:
         var build_type := "debug" if debug else "release"
         return PackedStringArray([
             "res://addons/firebase_phone_auth/bin/%s/FirebasePhoneAuth-%s.aar" % [build_type, build_type]
         ])
 
-    func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
+    func _get_android_dependencies(platform, debug: bool) -> PackedStringArray:
         return PackedStringArray([
             "com.google.firebase:firebase-auth:23.1.0"
         ])
