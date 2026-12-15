@@ -80,16 +80,14 @@ static func _add_ambient_particles(arena: Node3D) -> void:
 		particles.amount = 36
 		particles.lifetime = 5.0
 		particles.visibility_aabb = AABB(Vector3(-24, -2, -24), Vector3(48, 12, 48))
-		var process := ParticleProcessMaterial.new()
-		process.direction = Vector3(0.15, 0.8, 0.08)
-		process.spread = 65.0
-		process.initial_velocity_min = 0.12
-		process.initial_velocity_max = 0.55
-		process.gravity = Vector3(0, 0.08, 0)
-		process.scale_min = 0.025
-		process.scale_max = 0.075
-		process.color = Color(0.25, 0.75, 1.0, 0.7) if i % 2 == 0 else Color(1.0, 0.38, 0.12, 0.65)
-		particles.process_material = process
+		particles.direction = Vector3(0.15, 0.8, 0.08)
+		particles.spread = 65.0
+		particles.initial_velocity_min = 0.12
+		particles.initial_velocity_max = 0.55
+		particles.gravity = Vector3(0, 0.08, 0)
+		particles.scale_amount_min = 0.025
+		particles.scale_amount_max = 0.075
+		particles.color = Color(0.25, 0.75, 1.0, 0.7) if i % 2 == 0 else Color(1.0, 0.38, 0.12, 0.65)
 		var draw_mesh := SphereMesh.new()
 		draw_mesh.radius = 0.045
 		draw_mesh.height = 0.09
